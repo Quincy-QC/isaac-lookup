@@ -145,7 +145,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <main>
   <div id="homeIntro" class="hero">
     <h2>打游戏时就按“名字 → 拿不拿”查</h2>
-    <p>默认优先显示实战信息，不塞大表格。支持常见中文叫法和拼错，例如「圣杯」「the beble」「moms bar」「perfect poop」。点卡片再看完整效果、道具池和 BD 提示。</p>
+    <p>默认优先显示实战信息，不塞大表格。中文名与中文效果优先显示，同时保留英文名方便和游戏画面对照。支持常见叫法和拼错，例如「圣杯」「the beble」「moms bar」「perfect poop」。点卡片再看完整效果、道具池和 BD 提示。</p>
   </div>
   <div id="recentWrap" hidden>
     <div class="sectionTitle"><b>最近查过</b><span id="recentClear">清空</span></div>
@@ -179,6 +179,8 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 
 <script>
 const DATA_URL="https://raw.githubusercontent.com/ceressa/isaac-codex/refs/heads/main/assets/data/items.json";
+const CN_AB_URL="https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/refs/heads/master/descriptions/ab%2B/zh_cn.lua";
+const CN_REP_URL="https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/refs/heads/master/descriptions/rep/zh_cn.lua";
 const ASSET_BASE="https://raw.githubusercontent.com/ceressa/isaac-codex/refs/heads/main/";
 const PAGE=30;
 
@@ -204,6 +206,99 @@ const ALIASES={
  "猫套":"guppy","猫":"guppy","护盾":"shield mantle","减速":"slow","恐惧":"fear",
  "回血":"heal heart","地图":"map","献祭":"sacrifice","恶魔交易":"devil deal"
 };
+
+
+const TYPE_ZH={
+ "Active":"主动","Passive":"被动","Familiar":"跟班","Tear Modifier":"泪型修改",
+ "Passive, Familiar":"被动 / 跟班","Passive, Tear Modifier":"被动 / 泪型修改",
+ "Active, Familiar":"主动 / 跟班","Trinket":"饰品","Pill":"药丸"
+};
+const POOL_ZH={
+ "Item Room":"宝物房","Treasure Room":"宝物房","Devil Room":"恶魔房","Angel Room":"天使房",
+ "Boss Room":"Boss房","Shop":"商店","Secret Room":"隐藏房","Super Secret Room":"超级隐藏房",
+ "Curse Room":"诅咒房","Library":"图书馆","Golden Chest":"金箱","Red Chest":"红箱",
+ "Planetarium":"星象房","Ultra Secret Room":"究极隐藏房","Crane Game":"抓娃娃机",
+ "Key Beggar":"钥匙乞丐","Bomb Beggar":"炸弹乞丐","Beggar":"乞丐","Demon Beggar":"恶魔乞丐",
+ "Greed Mode Item Room":"贪婪模式宝物房","Greed Mode Shop":"贪婪模式商店",
+ "Greed Mode Devil Room":"贪婪模式恶魔房","Greed Mode Angel Room":"贪婪模式天使房",
+ "Greed Mode Boss Room":"贪婪模式Boss房","Greed Mode Secret Room":"贪婪模式隐藏房",
+ "Mom's Chest":"妈妈的箱子","Wooden Chest":"木箱","Old Chest":"旧箱"
+};
+
+let CN={collectibles:{},trinkets:{},cards:{},pills:{}};
+
+function cleanCN(s){
+ if(!s)return "";
+ const iconMap={
+  "Tears":"射速","Damage":"伤害","Range":"射程","Speed":"移速","Shotspeed":"弹速","Luck":"幸运",
+  "SoulHeart":"魂心","BlackHeart":"黑心","HalfBlackHeart":"半黑心","Heart":"红心","HalfHeart":"半红心",
+  "EmptyHeart":"心之容器","Bomb":"炸弹","Key":"钥匙","Coin":"硬币","Battery":"电池","Card":"卡牌",
+  "Rune":"符文","Pill":"药丸","TreasureRoom":"宝物房","Shop":"商店","BossRoom":"Boss房",
+  "SecretRoom":"隐藏房","SuperSecretRoom":"超级隐藏房","DevilRoom":"恶魔房","AngelRoom":"天使房",
+  "Planetarium":"星象房","CursedRoom":"诅咒房","Warning":"⚠️","Timer":"⏱","Poison":"中毒",
+  "Fear":"恐惧","Slow":"减速","Charm":"魅惑","Petrify":"石化","Freezing":"冻结","HealingRed":"回血"
+ };
+ let out=s;
+ out=out.replace(/\{\{Color[^}]+\}\}|\{\{CR\}\}/g,"");
+ out=out.replace(/\{\{Collectible(\d+)\}\}/g,"道具#$1");
+ out=out.replace(/\{\{Trinket(\d+)\}\}/g,"饰品#$1");
+ out=out.replace(/\{\{Player(\d+)\}\}/g,"角色#$1");
+ out=out.replace(/\{\{([^}]+)\}\}/g,(m,k)=>iconMap[k]||"");
+ out=out.replace(/#/g,"；");
+ out=out.replace(/\s*；\s*/g,"；");
+ return out.trim();
+}
+
+function cnType(type){
+ if(!type)return "";
+ return type.split(",").map(x=>TYPE_ZH[x.trim()]||x.trim()).join(" / ");
+}
+function cnPoolText(pool){
+ if(!pool)return "";
+ return pool.split(/[,;/|]+/).map(x=>x.trim()).filter(Boolean).map(x=>POOL_ZH[x]||x).join(", ");
+}
+function parseLuaArray(text, assignment){
+ const safe=assignment.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const re=new RegExp(safe+"\\s*=\\s*\\{([\\s\\S]*?)\\n\\}","m");
+ const m=text.match(re); if(!m)return {};
+ const out={};
+ const rowRe=/\{\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\}/g;
+ let r;
+ while((r=rowRe.exec(m[1]))!==null) out[String(r[1])]={name:r[2],desc:cleanCN(r[3])};
+ return out;
+}
+function parseLuaIndexed(text, tableName){
+ const re=new RegExp("local\\s+"+tableName+"\\s*=\\s*\\{([\\s\\S]*?)\\n\\}","m");
+ const m=text.match(re); if(!m)return {};
+ const out={};
+ const rowRe=/\[\s*\d+\s*\]\s*=\s*\{\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\}/g;
+ let r;
+ while((r=rowRe.exec(m[1]))!==null) out[String(r[1])]={name:r[2],desc:cleanCN(r[3])};
+ return out;
+}
+function mergeObj(a,b){return Object.assign({},a||{},b||{})}
+function parseChinesePacks(ab,rep){
+ const baseCollect=parseLuaArray(ab,"EID.descriptions[languageCode].collectibles");
+ const baseTrink=parseLuaArray(ab,"EID.descriptions[languageCode].trinkets");
+ const baseCards=parseLuaArray(ab,"EID.descriptions[languageCode].cards");
+ const basePills=parseLuaArray(ab,"EID.descriptions[languageCode].pills");
+ const repCollect=parseLuaIndexed(rep,"repCollectibles");
+ const repTrink=parseLuaIndexed(rep,"repTrinkets");
+ const repCards=parseLuaIndexed(rep,"repCards");
+ const repPills=parseLuaIndexed(rep,"repPills");
+ CN.collectibles=mergeObj(baseCollect,repCollect);
+ CN.trinkets=mergeObj(baseTrink,repTrink);
+ CN.cards=mergeObj(baseCards,repCards);
+ CN.pills=mergeObj(basePills,repPills);
+}
+function cnEntry(kind,id){
+ const k=String(id??"");
+ if(kind==="Collectible")return CN.collectibles[k];
+ if(kind==="Trinket")return CN.trinkets[k];
+ if(kind==="Card"||kind==="Rune/Card")return CN.cards[k];
+ if(kind==="Pill")return CN.pills[k];
+ return null;
+}
 
 const CURATED={
  "Sacred Heart":[5,"基本必拿","天使房顶级输出核心：巨额伤害倍率 + 追踪。","输出核心,追踪,天使"],
@@ -276,16 +371,18 @@ function pools(x){return meta(x,"Item Pool")||meta(x,"Item Pools")||""}
 function sprite(x){return x.sprite?ASSET_BASE+x.sprite:""}
 function expandPills(items){
  const group=new Set(["Rebirth Pills A - L","Rebirth Pills P - Z","Afterbirth Pills","Afterbirth+ Pills","Repentance Pills"]);
- const out=[];
+ const out=[], pills=[];
  for(const x of items){
    if(group.has(x.name)){
      for(const line of (x.description||[])){
        const i=line.indexOf(" - ");
-       if(i>0)out.push({name:line.slice(0,i),description:[line.slice(i+3)],category:"pill",section:"Pills",id_kind:"Pill",id_number:"",quality:null,metadata:{Type:"Pill"},tags:["pill"]});
+       if(i>0)pills.push({name:line.slice(0,i),description:[line.slice(i+3)],category:"pill",section:"Pills",id_kind:"Pill",id_number:"",quality:null,metadata:{Type:"Pill"},tags:["pill"]});
      }
    }else out.push(x);
  }
- return out;
+ // Platinum God pill groups are alphabetical, so map Chinese pills by English effect text only when possible later.
+ // Keep IDs blank rather than assigning the wrong official effect ID.
+ return out.concat(pills);
 }
 function genericRec(r){
  if(r.kind!=="Collectible") return [3,"看效果/Build",""];
@@ -298,13 +395,17 @@ function genericRec(r){
  return [3,"看效果",""];
 }
 function rowFrom(x){
- const kind=kindOf(x), cur=CURATED[x.name], gen=genericRec({kind,quality:x.quality});
+ const kind=kindOf(x), id=x.id_number??"", trans=cnEntry(kind,id);
+ const cur=CURATED[x.name], gen=genericRec({kind,quality:x.quality});
  const c=cur||gen;
+ const rawType=meta(x,"Type")||(kind==="Trinket"?"Trinket":kind==="Pill"?"Pill":"");
+ const rawPool=pools(x);
  return {
-  raw:x,name:x.name||"",kind,id:x.id_number??"",quality:x.quality,
-  type:meta(x,"Type")||(kind==="Trinket"?"Trinket":kind==="Pill"?"Pill":""),
+  raw:x,name:x.name||"",nameZh:trans?.name||"",kind,id,quality:x.quality,
+  type:rawType,typeZh:cnType(rawType),
   recharge:meta(x,"Recharge Time")||meta(x,"Recharge")||"",
-  pool:pools(x),pickup:x.pickup||"",effect:(x.description||[]).join(" • "),
+  pool:rawPool,poolZh:cnPoolText(rawPool),pickup:x.pickup||"",
+  effect:(x.description||[]).join(" • "),effectZh:trans?.desc||"",
   tags:(x.tags||[]).join(" "),sprite:sprite(x),
   rec:c[0], verdict:c[1], advice:c[2]||"", bd:cur?.[3]||""
  };
@@ -340,7 +441,7 @@ function searchScore(r,q){
  if(nn===nq)return 1000;
  if(nn.startsWith(nq))return 800;
  if(nn.includes(nq))return 650;
- const blob=norm([r.name,r.pickup,r.effect,r.pool,r.type,r.kind,r.tags,r.advice,r.bd].join(" "));
+ const blob=norm([r.name,r.nameZh,r.pickup,r.effect,r.effectZh,r.pool,r.poolZh,r.type,r.typeZh,r.kind,r.tags,r.advice,r.bd].join(" "));
  if(blob.includes(nq))return 350;
  const qt=nq.split(" ").filter(Boolean);
  if(qt.length && qt.every(t=>blob.includes(t)))return 300;
@@ -386,7 +487,7 @@ function poolBadges(pool,max=2){
  if(!pool)return "";
  return pool.split(/[,;/|]+/).map(s=>s.trim()).filter(Boolean).slice(0,max).map(p=>{
   const cls=/Angel/i.test(p)?"poolAngel":/Devil/i.test(p)?"poolDevil":"";
-  return `<span class="badge ${cls}">${esc(p)}</span>`;
+  return `<span class="badge ${cls}">${esc(POOL_ZH[p]||p)}</span>`;
  }).join("");
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
@@ -400,18 +501,18 @@ function render(){
    <div class="cardTop">
     <div class="spriteBox">${r.sprite?`<img class="sprite" loading="lazy" src="${esc(r.sprite)}" alt="">`:`<span class="noSprite">?</span>`}</div>
     <div class="mainInfo">
-      <div class="nameLine"><div style="min-width:0;flex:1"><div class="itemName">${esc(r.name)}</div><div class="id">${r.kind}${r.id!==""?" · #"+esc(r.id):""}</div></div>
+      <div class="nameLine"><div style="min-width:0;flex:1"><div class="itemName">${esc(r.nameZh||r.name)}</div><div class="id">${r.nameZh?esc(r.name)+" · ":""}${r.kind}${r.id!==""?" · #"+esc(r.id):""}</div></div>
       <button class="fav ${favs.has(r.name)?"on":""}" data-fav="${esc(r.name)}">${favs.has(r.name)?"★":"☆"}</button></div>
       <div class="pickup">${esc(r.pickup)}</div>
       <div class="badges">
         <span class="badge ${recClass(r.rec)}">★${r.rec} · ${esc(r.verdict)}</span>
         ${qBadge(r)}
-        ${r.type?`<span class="badge">${esc(r.type)}</span>`:""}
+        ${r.type?`<span class="badge">${esc(r.typeZh||r.type)}</span>`:""}
         ${poolBadges(r.pool)}
       </div>
     </div>
    </div>
-   <div class="oneLine">${esc(r.effect||"暂无效果描述")}</div>
+   <div class="oneLine">${esc(r.effectZh||r.effect||"暂无效果描述")}</div>
    ${r.advice?`<div class="advice"><strong>实战：</strong>${esc(r.advice)}</div>`:""}
    <button class="more" data-open="${esc(r.name)}">看完整效果 / BD / 道具池</button>
  </article>`).join("");
@@ -426,20 +527,20 @@ function toggleFav(name){
 function openDetail(name){
  const r=rows.find(x=>x.name===name);if(!r)return;
  addRecent(name);
- $("sheetTitle").textContent=r.name;
+ $("sheetTitle").textContent=r.nameZh ? `${r.nameZh} · ${r.name}` : r.name;
  $("sheetBody").innerHTML=`
    <div class="detailGrid">
     <div class="detailCell"><label>实战评价</label><b>★${r.rec} · ${esc(r.verdict)}</b></div>
     <div class="detailCell"><label>官方 Quality</label><b>${r.quality==null?"—":"Q"+r.quality}</b></div>
     <div class="detailCell"><label>类别 / ID</label><b>${esc(r.kind)}${r.id!==""?" #"+esc(r.id):""}</b></div>
-    <div class="detailCell"><label>类型 / 充能</label><b>${esc(r.type||"—")}${r.recharge?" · "+esc(r.recharge):""}</b></div>
+    <div class="detailCell"><label>类型 / 充能</label><b>${esc(r.typeZh||r.type||"—")}${r.recharge?" · "+esc(r.recharge):""}</b></div>
    </div>
-   <h3>核心效果</h3><p>${esc(r.effect||"—")}</p>
+   <h3>核心效果</h3><p>${esc(r.effectZh||r.effect||"—")}</p>${r.effectZh?`<h3>英文原文</h3><p style="color:#9ea8b7;font-size:12px">${esc(r.effect||"—")}</p>`:""}
    ${r.advice?`<h3>实战怎么用</h3><p>${esc(r.advice)}</p>`:""}
    ${r.bd?`<h3>BD / Build 标签</h3><p>${esc(r.bd)}</p>`:""}
    <h3>所属道具池</h3><div class="poolList">${poolBadges(r.pool,99)||"—"}</div>
    <h3>拾取提示</h3><p>${esc(r.pickup||"—")}</p>
-   <div class="sourceNote">基础数据：Platinum God 衍生 Isaac Codex；页面按标准 Repentance 使用。中文星级/拿取建议是实战辅助，不等同于官方 Quality。</div>`;
+   <div class="sourceNote">基础数据：Platinum God 衍生 Isaac Codex；中文名称/效果优先采用 External Item Descriptions 简体中文语言包；页面按标准 Repentance 使用。中文星级/拿取建议是实战辅助，不等同于官方 Quality。</div>`;
  $("detail").showModal();
 }
 function addRecent(q){
@@ -458,22 +559,32 @@ function setNav(k){
  document.querySelectorAll(".navBtn").forEach(b=>b.classList.toggle("on",b.dataset.nav===k));
 }
 async function loadData(){
- let obj=null;
+ let obj=null, ab="", rep="";
  try{
-   const res=await fetch(DATA_URL);
-   if(!res.ok)throw new Error();
+   const [res,abRes,repRes]=await Promise.all([fetch(DATA_URL),fetch(CN_AB_URL),fetch(CN_REP_URL)]);
+   if(!res.ok)throw new Error("主数据库");
    obj=await res.json();
-   try{localStorage.setItem("isaac_full_db",JSON.stringify(obj));}catch(e){}
-   $("dbstate").textContent="完整库已载入";
+   if(abRes.ok)ab=await abRes.text();
+   if(repRes.ok)rep=await repRes.text();
+   try{
+     localStorage.setItem("isaac_full_db",JSON.stringify(obj));
+     if(ab)localStorage.setItem("isaac_cn_ab",ab);
+     if(rep)localStorage.setItem("isaac_cn_rep",rep);
+   }catch(e){}
  }catch(e){
-   try{obj=JSON.parse(localStorage.getItem("isaac_full_db")||"null")}catch(_){}
-   if(obj)$("dbstate").textContent="使用本地缓存";
-   else{
-     $("dbstate").textContent="数据库加载失败";
-     $("empty").hidden=false;$("empty").textContent="首次打开需要联网。请联网后刷新一次，之后会优先使用缓存。";
-     return;
-   }
+   try{
+     obj=JSON.parse(localStorage.getItem("isaac_full_db")||"null");
+     ab=localStorage.getItem("isaac_cn_ab")||"";
+     rep=localStorage.getItem("isaac_cn_rep")||"";
+   }catch(_){}
  }
+ if(!obj){
+   $("dbstate").textContent="数据库加载失败";
+   $("empty").hidden=false;$("empty").textContent="首次打开需要联网。请联网后刷新一次，之后会使用缓存。";
+   return;
+ }
+ if(ab||rep)parseChinesePacks(ab,rep);
+ $("dbstate").textContent=(ab&&rep)?"中文库已载入":"主库已载入（部分中文可能缺失）";
  const expanded=expandPills(obj.items||[]);
  rows=expanded.map(rowFrom).filter(r=>r.name);
  apply();renderRecent();
