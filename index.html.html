@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>以撒随手查｜Repentance</title>
+<style>
+:root{
+  --bg:#0e1014; --card:#171a20; --card2:#1e222a; --line:#2a303a;
+  --text:#f4f6f9; --muted:#9ea8b7; --blue:#9ac9ff; --yellow:#ffd66f;
+  --green:#98e8ad; --orange:#ffc078; --red:#ff9b9b; --purple:#c7afff;
+  --angel:#e9eff8; --devil:#ff9b9b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+button,input{font:inherit}
+.top{
+  position:sticky;top:0;z-index:30;
+  background:rgba(14,16,20,.94);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+  padding:max(10px,env(safe-area-inset-top)) 12px 10px;
+}
+.titleRow{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:900px;margin:auto}
+.brand{font-weight:800;font-size:18px}.dbstate{font-size:11px;color:var(--muted)}
+.searchWrap{max-width:900px;margin:9px auto 0;position:relative}
+#search{
+  width:100%;height:48px;border:1px solid #343b47;border-radius:14px;
+  background:#191d24;color:var(--text);padding:0 44px 0 15px;font-size:16px;outline:none
+}
+#search:focus{border-color:#6d9ed0;box-shadow:0 0 0 2px rgba(109,158,208,.18)}
+#clear{position:absolute;right:5px;top:5px;width:38px;height:38px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-size:20px}
+.chips{display:flex;gap:7px;overflow:auto;padding:9px 0 1px;scrollbar-width:none;max-width:900px;margin:auto}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+ flex:0 0 auto;border:1px solid #343b47;background:#191d24;color:#dce2eb;
+ padding:7px 11px;border-radius:999px;font-size:13px
+}
+.chip.on{background:#283646;border-color:#5f8fbd;color:#ddecff}
+.chip.angel.on{background:#343844;border-color:#aeb7c8;color:white}
+.chip.devil.on{background:#43272a;border-color:#a65f64;color:#ffdede}
+
+main{max-width:900px;margin:auto;padding:12px}
+.hero{
+ background:linear-gradient(145deg,#171b22,#13161b);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px
+}
+.hero h2{font-size:16px;margin:0 0 5px}.hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.sectionTitle{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 8px}
+.sectionTitle b{font-size:14px}.sectionTitle span{font-size:12px;color:var(--muted)}
+#recent{display:flex;gap:7px;overflow:auto;margin-bottom:11px;scrollbar-width:none}
+#recent::-webkit-scrollbar{display:none}
+.recentBtn{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:#cfd6e1;border-radius:10px;padding:7px 9px}
+
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:13px;margin-bottom:10px;box-shadow:0 6px 24px rgba(0,0,0,.08)
+}
+.cardTop{display:flex;gap:11px;align-items:flex-start}
+.spriteBox{width:50px;height:50px;border-radius:12px;background:#11141a;border:1px solid #272d36;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.sprite{width:42px;height:42px;object-fit:contain;image-rendering:pixelated}
+.noSprite{font-size:24px;color:#697384}
+.mainInfo{min-width:0;flex:1}
+.nameLine{display:flex;align-items:flex-start;gap:7px}
+.itemName{font-size:17px;font-weight:800;line-height:1.25;word-break:break-word}
+.id{font-size:11px;color:#7f8998;margin-top:2px}
+.pickup{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav{border:0;background:transparent;color:#6e7887;font-size:21px;padding:0 2px;flex:0 0 auto}
+.fav.on{color:var(--yellow)}
+.badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.badge{display:inline-flex;align-items:center;border-radius:7px;padding:3px 7px;font-size:11px;background:#242932;border:1px solid #303744;color:#ccd4df}
+.q4{color:#ffe17f}.q3{color:#b9eaa1}.q2{color:#9fd0ff}.q1{color:#c2c6d0}.q0{color:#999}
+.rec5{background:#183523;border-color:#315f40;color:#bff4cb}
+.rec4{background:#213128;border-color:#3f5d49;color:#ccebd4}
+.rec3{background:#37301f;border-color:#665a35;color:#ffe29d}
+.rec2,.rec1{background:#3a2224;border-color:#674044;color:#ffc2c5}
+.poolAngel{color:var(--angel);border-color:#657183}.poolDevil{color:#ffb3b3;border-color:#70454a}
+.oneLine{
+  margin-top:10px;font-size:14px;line-height:1.55;color:#e2e7ee;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.advice{margin-top:8px;border-top:1px dashed #303641;padding-top:8px;font-size:13px;color:#cbd4df}
+.advice strong{color:var(--green)}
+.more{margin-top:9px;width:100%;border:0;border-radius:10px;background:#222831;color:#d9e0ea;padding:8px}
+.loadMore{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:12px;margin:12px 0}
+.empty{text-align:center;color:var(--muted);padding:50px 20px}
+.count{font-variant-numeric:tabular-nums}
+
+.bottom{
+ position:fixed;left:0;right:0;bottom:0;z-index:40;
+ padding:7px 10px calc(7px + env(safe-area-inset-bottom));
+ background:rgba(18,20,25,.96);backdrop-filter:blur(16px);border-top:1px solid var(--line)
+}
+.bottomInner{max-width:700px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.navBtn{border:0;background:transparent;color:#8f99a8;border-radius:12px;padding:6px 2px;font-size:11px}
+.navBtn .ico{display:block;font-size:19px;line-height:22px}
+.navBtn.on{color:var(--blue);background:#1e2731}
+
+dialog{
+ width:min(640px,100vw);max-height:88vh;margin:auto auto 0;border:1px solid var(--line);
+ border-radius:22px 22px 0 0;background:var(--card);color:var(--text);padding:0;
+ box-shadow:0 -15px 60px rgba(0,0,0,.45)
+}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+.sheetHead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(23,26,32,.97);padding:13px 15px;border-bottom:1px solid var(--line);z-index:3}
+.sheetTitle{font-size:18px;font-weight:800}.closeBtn{border:0;background:#292f38;color:white;width:34px;height:34px;border-radius:50%;font-size:20px}
+.sheetBody{padding:15px 15px 30px}
+.detailGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detailCell{background:var(--card2);border:1px solid var(--line);padding:9px;border-radius:10px;font-size:13px}
+.detailCell label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.sheetBody h3{font-size:13px;color:#c4ccd7;margin:16px 0 5px}
+.sheetBody p{margin:0;line-height:1.65;color:#eef1f5}
+.poolList{display:flex;flex-wrap:wrap;gap:5px}
+.sourceNote{font-size:11px;color:#758090;margin-top:20px;border-top:1px solid var(--line);padding-top:10px}
+
+@media(min-width:680px){
+  #results{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card{margin:0}.oneLine{-webkit-line-clamp:3}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="titleRow">
+    <div class="brand">🎲 以撒随手查</div>
+    <div id="dbstate" class="dbstate">加载数据库…</div>
+  </div>
+  <div class="searchWrap">
+    <input id="search" autocomplete="off" placeholder="搜英文 / 中文 / 效果：holy、圣杯、飞行、魂心…">
+    <button id="clear" aria-label="清除">×</button>
+  </div>
+  <div class="chips" id="chips">
+    <button class="chip on" data-filter="all">全部</button>
+    <button class="chip angel" data-filter="angel">😇 天使房</button>
+    <button class="chip devil" data-filter="devil">😈 恶魔房</button>
+    <button class="chip" data-filter="treasure">🎁 宝物房</button>
+    <button class="chip" data-filter="active">⚡ 主动</button>
+    <button class="chip" data-filter="trinket">🔹 饰品</button>
+    <button class="chip" data-filter="card">🃏 卡牌/符文</button>
+    <button class="chip" data-filter="pill">💊 药丸</button>
+    <button class="chip" data-filter="q4">Q4</button>
+  </div>
+</div>
+
+<main>
+  <div id="homeIntro" class="hero">
+    <h2>打游戏时就按“名字 → 拿不拿”查</h2>
+    <p>默认优先显示实战信息，不塞大表格。支持常见中文叫法和拼错，例如「圣杯」「the beble」「moms bar」「perfect poop」。点卡片再看完整效果、道具池和 BD 提示。</p>
+  </div>
+  <div id="recentWrap" hidden>
+    <div class="sectionTitle"><b>最近查过</b><span id="recentClear">清空</span></div>
+    <div id="recent"></div>
+  </div>
+  <div class="sectionTitle">
+    <b id="listTitle">常用 / 高价值道具</b>
+    <span><span class="count" id="shownCount">0</span> / <span class="count" id="totalCount">0</span></span>
+  </div>
+  <div id="results"></div>
+  <button id="loadMore" class="loadMore" hidden>再显示 30 条</button>
+  <div id="empty" class="empty" hidden>没找到。可以试英文名的一部分，或者搜「飞行 / 魂心 / 主动 / 天使 / 恶魔」。</div>
+</main>
+
+<div class="bottom">
+  <div class="bottomInner">
+    <button class="navBtn on" data-nav="search"><span class="ico">⌕</span>查询</button>
+    <button class="navBtn" data-nav="angel"><span class="ico">😇</span>天使</button>
+    <button class="navBtn" data-nav="devil"><span class="ico">😈</span>恶魔</button>
+    <button class="navBtn" data-nav="fav"><span class="ico">★</span>收藏</button>
+  </div>
+</div>
+
+<dialog id="detail">
+  <div class="sheetHead">
+    <div class="sheetTitle" id="sheetTitle"></div>
+    <button class="closeBtn" id="sheetClose">×</button>
+  </div>
+  <div class="sheetBody" id="sheetBody"></div>
+</dialog>
+
+<script>
+const DATA_URL="https://raw.githubusercontent.com/ceressa/isaac-codex/refs/heads/main/assets/data/items.json";
+const ASSET_BASE="https://raw.githubusercontent.com/ceressa/isaac-codex/refs/heads/main/";
+const PAGE=30;
+
+const ALIASES={
+ "圣心":"Sacred Heart","神性":"Godhead","神圣斗篷":"Holy Mantle","斗篷":"Holy Mantle",
+ "圣杯":"Holy Grail","肩衣":"Scapular","启示录":"Revelation","启示录之书":"Book of Revelations",
+ "撒旦圣经":"Satanic Bible","硫磺火":"Brimstone","妈妈的刀":"Mom's Knife","妈刀":"Mom's Knife",
+ "契约":"The Pact","汽车电池":"Car Battery","车电池":"Car Battery","9伏":"9 Volt",
+ "左手":"The Left Hand","勿忘我":"Myosotis","平锉":"Flat File","锉刀":"Flat File",
+ "破损磁铁":"Broken Magnet","脑虫":"Brain Worm","癌症":"Cancer","圣经":"The Bible",
+ "罪恶之书":"The Book of Sin","骰子碎片":"Dice Shard","圣光":"Holy Light",
+ "保护之环":"Circle of Protection","圣衣":"Scapular","妈妈内衣":"Mom's Bra",
+ "铲子":"We Need to Go Deeper!","完美便便":"Petrified Poop","石化便便":"Petrified Poop",
+ "the beble":"The Bible","the beble ":"The Bible","moms bar":"Mom's Bra","mom bar":"Mom's Bra",
+ "perfect poop":"Petrified Poop","the scoopy":"The Scooper","a mission page":"A Missing Page",
+ "cycle of protection":"Circle of Protection","pink eye":"Pinky Eye",
+ "飞行":"flight flying","魂心":"soul heart","黑心":"black heart","红心":"red heart",
+ "追踪":"homing","穿透":"piercing","射速":"tears fire rate","伤害":"damage",
+ "无敌":"invincible invulnerability","炸弹":"bomb","钥匙":"key","金币":"coin",
+ "跟班":"familiar","主动":"active","被动":"passive","天使":"Angel Room","恶魔":"Devil Room",
+ "宝物房":"Item Room","商店":"Shop","秘密房":"Secret Room","诅咒房":"Curse Room",
+ "重随":"reroll","刷新":"reroll","充能":"recharge","蓝苍蝇":"blue fly","蓝蜘蛛":"blue spider",
+ "猫套":"guppy","猫":"guppy","护盾":"shield mantle","减速":"slow","恐惧":"fear",
+ "回血":"heal heart","地图":"map","献祭":"sacrifice","恶魔交易":"devil deal"
+};
+
+const CURATED={
+ "Sacred Heart":[5,"基本必拿","天使房顶级输出核心：巨额伤害倍率 + 追踪。","输出核心,追踪,天使"],
+ "Godhead":[5,"基本必拿","追踪 + 伤害光环，顶级泪型。","输出核心,追踪,光环"],
+ "Holy Mantle":[5,"基本必拿","每房第一次伤害免费抵消，稳定性极高。","生存,护盾"],
+ "The Wafer":[5,"基本必拿","后期生存神装，高伤楼层收益巨大。","生存,减伤"],
+ "Revelation":[5,"基本必拿","永久飞行 + 额外蓄力圣光束。","飞行,额外输出"],
+ "Holy Grail":[5,"通常直接拿","+1 红心容器 + 永久飞行。","生存,飞行"],
+ "Crown of Light":[5,"强烈推荐","满红心条件下输出爆炸；受伤后会暂时掉核心增益。","条件增伤"],
+ "Sacred Orb":[5,"越早越强","过滤大量低质量道具，是长期运营神装。","运营,道具质量"],
+ "The Stairway":[5,"越早越强","后续楼层获得天使商店机会，经济/运营非常强。","运营,天使"],
+ "Eucharist":[5,"路线核心","后续符合条件的 Deal 固定走天使房。","路线,天使"],
+ "Book of Revelations":[5,"强烈推荐","稳定产魂心，推进主线非常强。","主动,魂心,生存"],
+ "Brimstone":[5,"输出核心","蓄力硫磺激光；极强，但会改变攻击形态。","输出核心,泪型"],
+ "Mom's Knife":[5,"输出核心","极高伤害上限；大幅改变手感和部分泪型联动。","输出核心,近战"],
+ "Twisted Pair":[5,"强烈推荐","两个高强度恶魔跟班，复制射击体系。","跟班,输出"],
+ "Incubus":[5,"强烈推荐","复制角色射击体系，成型 Build 中价值很高。","跟班,复制输出"],
+ "The Pact":[5,"基本直接拿","伤害 + 射速 + 魂心，直接且稳定。","输出,生存"],
+ "Satanic Bible":[5,"强主动","稳定黑心；Boss前使用会改变 Boss 奖励逻辑。","主动,黑心,恶魔"],
+ "Death's Touch":[5,"强烈推荐","伤害提升 + 穿透镰刀泪。","输出,穿透"],
+ "Abaddon":[5,"很强但看血量","大幅强化并重构红心/黑心体系。","输出,黑心"],
+ "Eye of Belial":[5,"强烈推荐","穿透后追踪并强化，清怪和Boss都强。","穿透,追踪"],
+ "Succubus":[5,"强烈推荐","伤害光环 + 圈内增伤。","跟班,增伤"],
+ "Ocular Rift":[5,"强烈推荐","黑洞泪吸怪吸弹，攻防一体。","控场,防弹"],
+ "Eye of the Occult":[5,"强烈推荐","增伤 + 可操纵眼泪，需要适应操作。","输出,操控"],
+ "Car Battery":[5,"强主动时必拿","主动效果双触发；与产心/产卡类主动特别强。","主动流,双触发"],
+ "9 Volt":[5,"强主动时优先","缩短主动循环，与高价值主动非常搭。","主动流,充能"],
+ "The Battery":[4,"强主动时好用","可以储存额外主动充能。","主动流,储能"],
+ "Sulfur":[5,"强烈推荐","当前房获得 Brimstone，Boss爆发很高。","主动,输出"],
+ "Guppy's Paw":[5,"强生存/猫套","红心容器换大量魂心；Guppy组件。","Guppy,魂心"],
+ "The Left Hand":[4,"看路线","冲Guppy/红箱强；进The Chest前通常重新评估是否继续戴。","Guppy,红箱"],
+ "Myosotis":[4,"推荐","最多把4个未捡拾取物带到下一层，资源运营舒服。","资源运营"],
+ "Flat File":[4,"推荐","大量尖刺失效，Curse Room几乎免费；献祭前注意取下。","探索,生存"],
+ "Broken Magnet":[2,"一般不换强饰品","只吸金币，纯便利。","便利"],
+ "Brain Worm":[5,"顶级饰品","90°拐弯追敌，命中率提升明显。","饰品,追踪"],
+ "Cancer":[5,"顶级饰品","优秀 Fire Rate 提升，泛用极强。","饰品,射速"],
+ "Circle of Protection":[4,"推荐","光环伤害 + 弹幕防御，后期弹幕战舒服。","天使,防弹"],
+ "Mitre":[4,"前中期推荐","提高魂心资源倾向，越早拿越值。","天使,魂心"],
+ "Seraphim":[4,"推荐","稳定高质量输出跟班。","天使,跟班"],
+ "Scapular":[4,"推荐","低红心阈值触发魂心保命，每层可重置。","生存,魂心"],
+ "The Gamekid":[3,"能用","短暂无敌/撞怪/回血，后期一般。","主动,无敌"],
+ "Mr. ME!":[4,"功能很强","开锁、取物、处理付费底座等，运营能力强。","主动,探索"],
+ "We Need to Go Deeper!":[3,"看目标","跳层/Crawl Space工具；别把需要完成标记的关键Boss跳掉。","主动,跳层"],
+ "Mom's Bra":[2,"偏弱","全房短暂石化控制；通常不换强主动。","主动,控制"],
+ "Petrified Poop":[4,"前期推荐","打便便更容易出资源，前几层尤其值。","饰品,资源"],
+ "Dice Shard":[5,"强消耗品","当前房同时触发一次D6+D20，最适合刷垃圾道具底座。","重随,消耗品"],
+ "Curse of the Tower":[1,"新手慎拿","受伤后生成大量炸弹，很容易二次伤害自己。","高风险"],
+ "Mom's Toenail":[1,"通常不推荐","周期性妈妈大脚可能误伤自己。","高风险"],
+ "Dataminer":[1,"通常不推荐","随机属性和异常效果，稳定通关价值低。","随机,高风险"]
+};
+
+let rows=[], filtered=[], mode="all", viewLimit=PAGE;
+let favs=new Set(JSON.parse(localStorage.getItem("isaac_favs")||"[]"));
+let recent=JSON.parse(localStorage.getItem("isaac_recent")||"[]");
+
+const $=id=>document.getElementById(id);
+function norm(s){return String(s||"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9\u4e00-\u9fff]+/g," ").trim()}
+function kindOf(x){
+ if(x.id_kind==="ItemID") return "Collectible";
+ if(x.id_kind==="TrinketID") return "Trinket";
+ if(x.id_kind==="CardID"){
+   const s=(x.name+" "+(x.section||"")+" "+(x.tags||[]).join(" ")).toLowerCase();
+   return /rune|soul of|rune shard/.test(s)?"Rune/Card":"Card";
+ }
+ if(x.category==="pill")return "Pill";
+ return x.section||"Other";
+}
+function meta(x,k){return x.metadata?.[k]||""}
+function pools(x){return meta(x,"Item Pool")||meta(x,"Item Pools")||""}
+function sprite(x){return x.sprite?ASSET_BASE+x.sprite:""}
+function expandPills(items){
+ const group=new Set(["Rebirth Pills A - L","Rebirth Pills P - Z","Afterbirth Pills","Afterbirth+ Pills","Repentance Pills"]);
+ const out=[];
+ for(const x of items){
+   if(group.has(x.name)){
+     for(const line of (x.description||[])){
+       const i=line.indexOf(" - ");
+       if(i>0)out.push({name:line.slice(0,i),description:[line.slice(i+3)],category:"pill",section:"Pills",id_kind:"Pill",id_number:"",quality:null,metadata:{Type:"Pill"},tags:["pill"]});
+     }
+   }else out.push(x);
+ }
+ return out;
+}
+function genericRec(r){
+ if(r.kind!=="Collectible") return [3,"看效果/Build",""];
+ const q=r.quality;
+ if(q===4)return [5,"通常优先","Q4通常是高价值道具，但仍注意攻击形态冲突。"];
+ if(q===3)return [4,"通常值得拿","Q3整体强度较高，结合当前Build判断。"];
+ if(q===2)return [3,"看Build","Q2经常是联动件/中等提升。"];
+ if(q===1)return [2,"偏弱或看联动","Q1不代表绝对不能拿，但优先级通常较低。"];
+ if(q===0)return [1,"谨慎/特殊玩法","Q0多为高风险、特殊用途或低收益。"];
+ return [3,"看效果",""];
+}
+function rowFrom(x){
+ const kind=kindOf(x), cur=CURATED[x.name], gen=genericRec({kind,quality:x.quality});
+ const c=cur||gen;
+ return {
+  raw:x,name:x.name||"",kind,id:x.id_number??"",quality:x.quality,
+  type:meta(x,"Type")||(kind==="Trinket"?"Trinket":kind==="Pill"?"Pill":""),
+  recharge:meta(x,"Recharge Time")||meta(x,"Recharge")||"",
+  pool:pools(x),pickup:x.pickup||"",effect:(x.description||[]).join(" • "),
+  tags:(x.tags||[]).join(" "),sprite:sprite(x),
+  rec:c[0], verdict:c[1], advice:c[2]||"", bd:cur?.[3]||""
+ };
+}
+function lev(a,b){
+ if(Math.abs(a.length-b.length)>3)return 99;
+ const dp=Array(b.length+1).fill(0).map((_,j)=>j);
+ for(let i=1;i<=a.length;i++){
+   let prev=dp[0];dp[0]=i;
+   for(let j=1;j<=b.length;j++){
+     const tmp=dp[j];
+     dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));
+     prev=tmp;
+   }
+ }
+ return dp[b.length];
+}
+function expandAlias(q){
+ let raw=q.trim();
+ const n=norm(raw);
+ for(const [a,b] of Object.entries(ALIASES)){
+   if(norm(a)===n)return b;
+ }
+ let expanded=raw;
+ for(const [a,b] of Object.entries(ALIASES)){
+   if(expanded.includes(a))expanded=expanded.replaceAll(a,b);
+ }
+ return expanded;
+}
+function searchScore(r,q){
+ if(!q)return 1;
+ const nq=norm(q), nn=norm(r.name);
+ if(nn===nq)return 1000;
+ if(nn.startsWith(nq))return 800;
+ if(nn.includes(nq))return 650;
+ const blob=norm([r.name,r.pickup,r.effect,r.pool,r.type,r.kind,r.tags,r.advice,r.bd].join(" "));
+ if(blob.includes(nq))return 350;
+ const qt=nq.split(" ").filter(Boolean);
+ if(qt.length && qt.every(t=>blob.includes(t)))return 300;
+ if(nq.length>=4 && lev(nn,nq)<=2)return 500;
+ return 0;
+}
+function modeOk(r){
+ if(mode==="all")return true;
+ if(mode==="angel")return /Angel Room/i.test(r.pool);
+ if(mode==="devil")return /Devil/i.test(r.pool);
+ if(mode==="treasure")return /Item Room/i.test(r.pool);
+ if(mode==="active")return /\bActive\b/i.test(r.type);
+ if(mode==="trinket")return r.kind==="Trinket";
+ if(mode==="card")return r.kind==="Card"||r.kind==="Rune/Card";
+ if(mode==="pill")return r.kind==="Pill";
+ if(mode==="q4")return r.quality===4;
+ if(mode==="fav")return favs.has(r.name);
+ return true;
+}
+const HOT=["Sacred Heart","Holy Mantle","Godhead","Brimstone","Mom's Knife","The Pact","Satanic Bible","Car Battery","Book of Revelations","Revelation","Holy Grail","The Wafer","Crown of Light","Twisted Pair","Incubus","Death's Touch","Ocular Rift","Eye of the Occult","Cancer","Brain Worm","Dice Shard","Myosotis","Flat File","The Left Hand"];
+
+function apply(pushRecent=false){
+ const raw=$("search").value.trim(), q=expandAlias(raw);
+ if(pushRecent&&raw){addRecent(raw)}
+ let arr=[];
+ if(!raw && mode==="all"){
+   const map=new Map(rows.map(r=>[r.name,r]));
+   arr=HOT.map(n=>map.get(n)).filter(Boolean);
+   $("listTitle").textContent="常用 / 高价值道具";
+ }else{
+   arr=rows.map(r=>({r,score:searchScore(r,q)}))
+     .filter(o=>modeOk(o.r) && (!raw||o.score>0))
+     .sort((a,b)=> raw ? b.score-a.score || b.r.rec-a.r.rec || a.r.name.localeCompare(b.r.name)
+                       : b.r.rec-a.r.rec || (b.r.quality??-1)-(a.r.quality??-1) || a.r.name.localeCompare(b.r.name))
+     .map(o=>o.r);
+   $("listTitle").textContent= mode==="fav"?"我的收藏": raw?`“${raw}”的结果`:"筛选结果";
+ }
+ filtered=arr;viewLimit=PAGE;render();
+}
+function recClass(n){return n>=5?"rec5":n===4?"rec4":n===3?"rec3":"rec2"}
+function qBadge(r){return r.quality==null?"":`<span class="badge q${r.quality}">Q${r.quality}</span>`}
+function poolBadges(pool,max=2){
+ if(!pool)return "";
+ return pool.split(/[,;/|]+/).map(s=>s.trim()).filter(Boolean).slice(0,max).map(p=>{
+  const cls=/Angel/i.test(p)?"poolAngel":/Devil/i.test(p)?"poolDevil":"";
+  return `<span class="badge ${cls}">${esc(p)}</span>`;
+ }).join("");
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
+function render(){
+ const show=filtered.slice(0,viewLimit);
+ $("totalCount").textContent=filtered.length;$("shownCount").textContent=show.length;
+ $("empty").hidden=filtered.length>0;$("loadMore").hidden=viewLimit>=filtered.length;
+ $("homeIntro").hidden=!!$("search").value.trim()||mode!=="all";
+ $("results").innerHTML=show.map((r,i)=>`
+ <article class="card" data-name="${esc(r.name)}">
+   <div class="cardTop">
+    <div class="spriteBox">${r.sprite?`<img class="sprite" loading="lazy" src="${esc(r.sprite)}" alt="">`:`<span class="noSprite">?</span>`}</div>
+    <div class="mainInfo">
+      <div class="nameLine"><div style="min-width:0;flex:1"><div class="itemName">${esc(r.name)}</div><div class="id">${r.kind}${r.id!==""?" · #"+esc(r.id):""}</div></div>
+      <button class="fav ${favs.has(r.name)?"on":""}" data-fav="${esc(r.name)}">${favs.has(r.name)?"★":"☆"}</button></div>
+      <div class="pickup">${esc(r.pickup)}</div>
+      <div class="badges">
+        <span class="badge ${recClass(r.rec)}">★${r.rec} · ${esc(r.verdict)}</span>
+        ${qBadge(r)}
+        ${r.type?`<span class="badge">${esc(r.type)}</span>`:""}
+        ${poolBadges(r.pool)}
+      </div>
+    </div>
+   </div>
+   <div class="oneLine">${esc(r.effect||"暂无效果描述")}</div>
+   ${r.advice?`<div class="advice"><strong>实战：</strong>${esc(r.advice)}</div>`:""}
+   <button class="more" data-open="${esc(r.name)}">看完整效果 / BD / 道具池</button>
+ </article>`).join("");
+ document.querySelectorAll("[data-fav]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
+ document.querySelectorAll("[data-open]").forEach(b=>b.onclick=e=>{e.stopPropagation();openDetail(b.dataset.open)});
+}
+function toggleFav(name){
+ if(favs.has(name))favs.delete(name);else favs.add(name);
+ localStorage.setItem("isaac_favs",JSON.stringify([...favs]));
+ if(mode==="fav")apply();else render();
+}
+function openDetail(name){
+ const r=rows.find(x=>x.name===name);if(!r)return;
+ addRecent(name);
+ $("sheetTitle").textContent=r.name;
+ $("sheetBody").innerHTML=`
+   <div class="detailGrid">
+    <div class="detailCell"><label>实战评价</label><b>★${r.rec} · ${esc(r.verdict)}</b></div>
+    <div class="detailCell"><label>官方 Quality</label><b>${r.quality==null?"—":"Q"+r.quality}</b></div>
+    <div class="detailCell"><label>类别 / ID</label><b>${esc(r.kind)}${r.id!==""?" #"+esc(r.id):""}</b></div>
+    <div class="detailCell"><label>类型 / 充能</label><b>${esc(r.type||"—")}${r.recharge?" · "+esc(r.recharge):""}</b></div>
+   </div>
+   <h3>核心效果</h3><p>${esc(r.effect||"—")}</p>
+   ${r.advice?`<h3>实战怎么用</h3><p>${esc(r.advice)}</p>`:""}
+   ${r.bd?`<h3>BD / Build 标签</h3><p>${esc(r.bd)}</p>`:""}
+   <h3>所属道具池</h3><div class="poolList">${poolBadges(r.pool,99)||"—"}</div>
+   <h3>拾取提示</h3><p>${esc(r.pickup||"—")}</p>
+   <div class="sourceNote">基础数据：Platinum God 衍生 Isaac Codex；页面按标准 Repentance 使用。中文星级/拿取建议是实战辅助，不等同于官方 Quality。</div>`;
+ $("detail").showModal();
+}
+function addRecent(q){
+ recent=[q,...recent.filter(x=>x!==q)].slice(0,10);
+ localStorage.setItem("isaac_recent",JSON.stringify(recent));renderRecent();
+}
+function renderRecent(){
+ $("recentWrap").hidden=!recent.length;
+ $("recent").innerHTML=recent.map(x=>`<button class="recentBtn">${esc(x)}</button>`).join("");
+ [...$("recent").children].forEach((b,i)=>b.onclick=()=>{$("search").value=recent[i];mode="all";setChip("all");apply();});
+}
+function setChip(k){
+ document.querySelectorAll(".chip").forEach(b=>b.classList.toggle("on",b.dataset.filter===k));
+}
+function setNav(k){
+ document.querySelectorAll(".navBtn").forEach(b=>b.classList.toggle("on",b.dataset.nav===k));
+}
+async function loadData(){
+ let obj=null;
+ try{
+   const res=await fetch(DATA_URL);
+   if(!res.ok)throw new Error();
+   obj=await res.json();
+   try{localStorage.setItem("isaac_full_db",JSON.stringify(obj));}catch(e){}
+   $("dbstate").textContent="完整库已载入";
+ }catch(e){
+   try{obj=JSON.parse(localStorage.getItem("isaac_full_db")||"null")}catch(_){}
+   if(obj)$("dbstate").textContent="使用本地缓存";
+   else{
+     $("dbstate").textContent="数据库加载失败";
+     $("empty").hidden=false;$("empty").textContent="首次打开需要联网。请联网后刷新一次，之后会优先使用缓存。";
+     return;
+   }
+ }
+ const expanded=expandPills(obj.items||[]);
+ rows=expanded.map(rowFrom).filter(r=>r.name);
+ apply();renderRecent();
+}
+$("search").addEventListener("input",()=>apply());
+$("search").addEventListener("keydown",e=>{if(e.key==="Enter"){apply(true);$("search").blur()}});
+$("clear").onclick=()=>{$("search").value="";apply()};
+document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{mode=b.dataset.filter;setChip(mode);setNav(mode==="angel"?"angel":mode==="devil"?"devil":"search");apply()});
+document.querySelectorAll(".navBtn").forEach(b=>b.onclick=()=>{
+ const n=b.dataset.nav;setNav(n);
+ if(n==="search"){mode="all";setChip("all");$("search").focus()}
+ if(n==="angel"){mode="angel";setChip("angel")}
+ if(n==="devil"){mode="devil";setChip("devil")}
+ if(n==="fav"){mode="fav";document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"))}
+ apply();
+});
+$("loadMore").onclick=()=>{viewLimit+=PAGE;render()};
+$("sheetClose").onclick=()=>$("detail").close();
+$("recentClear").onclick=()=>{recent=[];localStorage.removeItem("isaac_recent");renderRecent()};
+loadData();
+</script>
+</body>
+</html>
