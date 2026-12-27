@@ -2,8 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="以撒随手查">
 <title>以撒随手查｜Repentance</title>
 <style>
 :root{
@@ -12,106 +15,208 @@
   --green:#98e8ad; --orange:#ffc078; --red:#ff9b9b; --purple:#c7afff;
   --angel:#e9eff8; --devil:#ff9b9b;
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button,input{font:inherit}
+button{cursor:pointer;user-select:none}
+
 .top{
   position:sticky;top:0;z-index:30;
-  background:rgba(14,16,20,.94);backdrop-filter:blur(16px);
+  background:rgba(14,16,20,.93);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   border-bottom:1px solid var(--line);
   padding:max(10px,env(safe-area-inset-top)) 12px 10px;
 }
 .titleRow{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:900px;margin:auto}
-.brand{font-weight:800;font-size:18px}.dbstate{font-size:11px;color:var(--muted)}
+.brand{font-weight:800;font-size:18px;letter-spacing:.3px;display:flex;align-items:center;gap:6px}
+.topRight{display:flex;align-items:center;gap:8px}
+.dbstate{font-size:11px;color:var(--muted)}
+.runResetTop{
+  border:1px solid #4d3b22;background:#2b2216;color:var(--yellow);
+  border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;
+}
 .searchWrap{max-width:900px;margin:9px auto 0;position:relative}
 #search{
-  width:100%;height:48px;border:1px solid #343b47;border-radius:14px;
-  background:#191d24;color:var(--text);padding:0 44px 0 15px;font-size:16px;outline:none
+  width:100%;height:46px;border:1px solid #343b47;border-radius:14px;
+  background:#191d24;color:var(--text);padding:0 44px 0 15px;font-size:15.5px;outline:none;
+  transition:border-color .15s,box-shadow .15s;
 }
 #search:focus{border-color:#6d9ed0;box-shadow:0 0 0 2px rgba(109,158,208,.18)}
-#clear{position:absolute;right:5px;top:5px;width:38px;height:38px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-size:20px}
-.chips{display:flex;gap:7px;overflow:auto;padding:9px 0 1px;scrollbar-width:none;max-width:900px;margin:auto}
+#clear{
+  position:absolute;right:4px;top:4px;width:38px;height:38px;border:0;border-radius:11px;
+  background:transparent;color:var(--muted);font-size:22px;display:none;align-items:center;justify-content:center;
+}
+#clear.show{display:flex}
+
+.chips{display:flex;gap:7px;overflow-x:auto;padding:9px 0 2px;scrollbar-width:none;max-width:900px;margin:auto}
 .chips::-webkit-scrollbar{display:none}
 .chip{
- flex:0 0 auto;border:1px solid #343b47;background:#191d24;color:#dce2eb;
- padding:7px 11px;border-radius:999px;font-size:13px
+  flex:0 0 auto;border:1px solid #343b47;background:#191d24;color:#dce2eb;
+  padding:6px 11px;border-radius:999px;font-size:13px;transition:all .15s;
 }
-.chip.on{background:#283646;border-color:#5f8fbd;color:#ddecff}
+.chip.on{background:#283646;border-color:#5f8fbd;color:#ddecff;font-weight:600}
 .chip.angel.on{background:#343844;border-color:#aeb7c8;color:white}
 .chip.devil.on{background:#43272a;border-color:#a65f64;color:#ffdede}
+.chip.setChip.on{background:#2e2542;border-color:#876cc4;color:#ebdfff}
+.chip.visChip.on{background:#1f3330;border-color:#4f9689;color:#d0fff5}
 
 main{max-width:900px;margin:auto;padding:12px}
 .hero{
- background:linear-gradient(145deg,#171b22,#13161b);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px
+  background:linear-gradient(145deg,#171b22,#13161b);border:1px solid var(--line);
+  border-radius:16px;padding:13px 14px;margin-bottom:12px
 }
-.hero h2{font-size:16px;margin:0 0 5px}.hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
-.sectionTitle{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 8px}
-.sectionTitle b{font-size:14px}.sectionTitle span{font-size:12px;color:var(--muted)}
-#recent{display:flex;gap:7px;overflow:auto;margin-bottom:11px;scrollbar-width:none}
+.hero h2{font-size:15px;margin:0 0 5px}
+.hero p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.55}
+.quickLookRow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.quickLookBtn{
+  border:1px solid #2e3846;background:#1b2029;color:#cfd8e6;
+  border-radius:9px;padding:5px 9px;font-size:12px;
+}
+
+.subPanel{
+  background:var(--card);border:1px solid var(--line);border-radius:15px;
+  padding:11px 12px;margin-bottom:12px;
+}
+.subChips{display:flex;gap:6px;flex-wrap:wrap}
+.subChip{
+  border:1px solid #313845;background:#1d222b;color:#d5dce6;
+  padding:6px 10px;border-radius:10px;font-size:12.5px;display:inline-flex;align-items:center;gap:4px;
+}
+.subChip.on{background:#2c394b;border-color:#6899c9;color:#fff;font-weight:600}
+.subChip .prog{font-size:11px;padding:1px 5px;border-radius:99px;background:rgba(0,0,0,.3);color:var(--yellow)}
+.subChip .prog.done{background:#1b472a;color:var(--green)}
+.bannerBox{
+  margin-top:10px;padding-top:10px;border-top:1px dashed #303744;
+  font-size:12.5px;line-height:1.55;color:#dce3ec;
+}
+.bannerTitle{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;font-weight:700;font-size:14px;color:#fff}
+.bannerRule{color:var(--muted);font-size:12px;margin-top:3px}
+
+.sectionTitle{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 8px}
+.sectionTitle b{font-size:14px}
+.sectionTitle span{font-size:12px;color:var(--muted)}
+#recentClear{cursor:pointer;padding:2px 6px;border-radius:6px}
+#recent{display:flex;gap:7px;overflow-x:auto;margin-bottom:11px;scrollbar-width:none}
 #recent::-webkit-scrollbar{display:none}
-.recentBtn{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:#cfd6e1;border-radius:10px;padding:7px 9px}
+.recentBtn{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:#cfd6e1;border-radius:10px;padding:6px 10px;font-size:12.5px}
 
 .card{
   background:var(--card);border:1px solid var(--line);border-radius:16px;
-  padding:13px;margin-bottom:10px;box-shadow:0 6px 24px rgba(0,0,0,.08)
+  padding:13px;margin-bottom:10px;box-shadow:0 6px 24px rgba(0,0,0,.08);
+  cursor:pointer;transition:transform .1s,border-color .15s;
 }
+.card:active{transform:scale(.992);border-color:#3d4654}
+.card.pickedCard{border-color:#386146;background:linear-gradient(180deg,#17211c,#171a20)}
 .cardTop{display:flex;gap:11px;align-items:flex-start}
-.spriteBox{width:50px;height:50px;border-radius:12px;background:#11141a;border:1px solid #272d36;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.sprite{width:42px;height:42px;object-fit:contain;image-rendering:pixelated}
-.noSprite{font-size:24px;color:#697384}
+.spriteBox{
+  width:50px;height:50px;border-radius:12px;background:#11141a;border:1px solid #272d36;
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden;position:relative;
+}
+.sprite{width:40px;height:40px;object-fit:contain;image-rendering:pixelated}
+.noSprite{font-size:22px;color:#697384;font-weight:700}
+.pickedDot{
+  position:absolute;right:2px;bottom:2px;background:#1b4d2e;color:#bff4cb;
+  font-size:10px;line-height:1;padding:2px 3px;border-radius:5px;font-weight:700;
+}
 .mainInfo{min-width:0;flex:1}
-.nameLine{display:flex;align-items:flex-start;gap:7px}
-.itemName{font-size:17px;font-weight:800;line-height:1.25;word-break:break-word}
+.nameLine{display:flex;align-items:flex-start;gap:6px}
+.itemName{font-size:16.5px;font-weight:800;line-height:1.25;word-break:break-word}
 .id{font-size:11px;color:#7f8998;margin-top:2px}
 .pickup{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fav{border:0;background:transparent;color:#6e7887;font-size:21px;padding:0 2px;flex:0 0 auto}
+.fav{border:0;background:transparent;color:#6e7887;font-size:22px;padding:0 4px;margin:-2px -4px 0 0;flex:0 0 auto;line-height:1}
 .fav.on{color:var(--yellow)}
 .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
-.badge{display:inline-flex;align-items:center;border-radius:7px;padding:3px 7px;font-size:11px;background:#242932;border:1px solid #303744;color:#ccd4df}
-.q4{color:#ffe17f}.q3{color:#b9eaa1}.q2{color:#9fd0ff}.q1{color:#c2c6d0}.q0{color:#999}
+.badge{display:inline-flex;align-items:center;border-radius:7px;padding:2.5px 7px;font-size:11px;background:#242932;border:1px solid #303744;color:#ccd4df}
+.q4{color:#ffe17f;border-color:#5e5229;background:#2b2618}
+.q3{color:#b9eaa1}.q2{color:#9fd0ff}.q1{color:#c2c6d0}.q0{color:#999}
 .rec5{background:#183523;border-color:#315f40;color:#bff4cb}
 .rec4{background:#213128;border-color:#3f5d49;color:#ccebd4}
 .rec3{background:#37301f;border-color:#665a35;color:#ffe29d}
 .rec2,.rec1{background:#3a2224;border-color:#674044;color:#ffc2c5}
-.poolAngel{color:var(--angel);border-color:#657183}.poolDevil{color:#ffb3b3;border-color:#70454a}
+.poolAngel{color:var(--angel);border-color:#657183}
+.poolDevil{color:#ffb3b3;border-color:#70454a}
+.poolPlanet{color:var(--purple);border-color:#58497a}
+.badgeSet{background:#282138;border-color:#56457a;color:#e0d0ff}
+.visHint{margin-top:7px;font-size:12px;color:#8ad8c8}
 .oneLine{
-  margin-top:10px;font-size:14px;line-height:1.55;color:#e2e7ee;
+  margin-top:9px;font-size:13.5px;line-height:1.55;color:#e2e7ee;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
 }
-.advice{margin-top:8px;border-top:1px dashed #303641;padding-top:8px;font-size:13px;color:#cbd4df}
+.advice{margin-top:8px;border-top:1px dashed #303641;padding-top:8px;font-size:12.5px;color:#cbd4df;line-height:1.45}
 .advice strong{color:var(--green)}
-.more{margin-top:9px;width:100%;border:0;border-radius:10px;background:#222831;color:#d9e0ea;padding:8px}
-.loadMore{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:12px;margin:12px 0}
-.empty{text-align:center;color:var(--muted);padding:50px 20px}
+.warn strong{color:var(--red)}
+.loadMore{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:12px;margin:12px 0;font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:48px 20px;font-size:14px;line-height:1.6}
 .count{font-variant-numeric:tabular-nums}
 
 .bottom{
- position:fixed;left:0;right:0;bottom:0;z-index:40;
- padding:7px 10px calc(7px + env(safe-area-inset-bottom));
- background:rgba(18,20,25,.96);backdrop-filter:blur(16px);border-top:1px solid var(--line)
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  background:rgba(18,20,25,.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--line)
 }
-.bottomInner{max-width:700px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-.navBtn{border:0;background:transparent;color:#8f99a8;border-radius:12px;padding:6px 2px;font-size:11px}
-.navBtn .ico{display:block;font-size:19px;line-height:22px}
-.navBtn.on{color:var(--blue);background:#1e2731}
+.bottomInner{max-width:700px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.navBtn{border:0;background:transparent;color:#8f99a8;border-radius:12px;padding:5px 2px;font-size:11px}
+.navBtn .ico{display:block;font-size:18px;line-height:22px}
+.navBtn.on{color:var(--blue);background:#1e2731;font-weight:600}
 
 dialog{
- width:min(640px,100vw);max-height:88vh;margin:auto auto 0;border:1px solid var(--line);
- border-radius:22px 22px 0 0;background:var(--card);color:var(--text);padding:0;
- box-shadow:0 -15px 60px rgba(0,0,0,.45)
+  width:min(650px,100vw);max-width:100vw;max-height:88vh;margin:auto auto 0;
+  border:1px solid var(--line);border-bottom:0;
+  border-radius:22px 22px 0 0;background:var(--card);color:var(--text);padding:0;
+  box-shadow:0 -15px 60px rgba(0,0,0,.6);
 }
-dialog::backdrop{background:rgba(0,0,0,.72)}
-.sheetHead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(23,26,32,.97);padding:13px 15px;border-bottom:1px solid var(--line);z-index:3}
-.sheetTitle{font-size:18px;font-weight:800}.closeBtn{border:0;background:#292f38;color:white;width:34px;height:34px;border-radius:50%;font-size:20px}
-.sheetBody{padding:15px 15px 30px}
+dialog::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(2px)}
+.sheetHead{
+  position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  background:rgba(23,26,32,.97);padding:13px 15px;border-bottom:1px solid var(--line);z-index:5
+}
+.sheetHeadLeft{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.sheetTitleWrap{min-width:0}
+.sheetTitle{font-size:17px;font-weight:800;line-height:1.25;word-break:break-word}
+.sheetSub{font-size:12px;color:var(--muted);margin-top:2px}
+.closeBtn{border:0;background:#292f38;color:white;width:34px;height:34px;border-radius:50%;font-size:20px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.sheetBody{padding:15px 15px calc(28px + env(safe-area-inset-bottom))}
 .detailGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.detailCell{background:var(--card2);border:1px solid var(--line);padding:9px;border-radius:10px;font-size:13px}
-.detailCell label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
-.sheetBody h3{font-size:13px;color:#c4ccd7;margin:16px 0 5px}
-.sheetBody p{margin:0;line-height:1.65;color:#eef1f5}
+.detailCell{background:var(--card2);border:1px solid var(--line);padding:9px 10px;border-radius:10px;font-size:13px}
+.detailCell label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.sheetBody h3{font-size:13px;color:#9ac9ff;margin:16px 0 7px;display:flex;align-items:center;justify-content:space-between}
+.sheetBody p{margin:0;line-height:1.65;color:#eef1f5;font-size:14px}
 .poolList{display:flex;flex-wrap:wrap;gap:5px}
-.sourceNote{font-size:11px;color:#758090;margin-top:20px;border-top:1px solid var(--line);padding-top:10px}
+
+/* 详情页套装关联卡片 */
+.setCard{
+  background:linear-gradient(145deg,#1d1b29,#181b22);border:1px solid #3c3554;
+  border-radius:14px;padding:12px;margin-bottom:10px;
+}
+.setCardHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.setCardTitle{font-weight:800;font-size:14.5px;color:#ebdfff;display:flex;align-items:center;gap:6px}
+.setProgBadge{font-size:11.5px;padding:2px 8px;border-radius:99px;background:#2b263b;color:var(--yellow);border:1px solid #4a4166}
+.setProgBadge.done{background:#183b25;border-color:#356e49;color:var(--green)}
+.pickToggleBtn{
+  border:1px solid #49566b;background:#232a36;color:#dce5f2;
+  border-radius:9px;padding:5px 10px;font-size:12px;font-weight:600;
+}
+.pickToggleBtn.on{background:#1b422a;border-color:#3b7a52;color:#bff4cb}
+.setEffect{margin-top:8px;font-size:13px;color:#e7ecf3;line-height:1.5}
+.setRule{margin-top:4px;font-size:12px;color:#9ea8b7;line-height:1.45}
+.setSibLabel{margin:10px 0 6px;font-size:11.5px;color:#b4bfd0;display:flex;justify-content:space-between;align-items:center}
+.jumpSetBtn{border:0;background:transparent;color:var(--blue);font-size:11.5px;padding:0}
+.sibGrid{display:flex;flex-wrap:wrap;gap:6px}
+.sibItem{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 5px;
+  border-radius:9px;background:#14171d;border:1px solid #2b313d;color:#d6dde8;
+  font-size:12px;max-width:100%;transition:border-color .15s,background .15s;
+}
+.sibItem:active{background:#232936}
+.sibItem.current{border-color:#6899c9;background:#1e2938;color:#fff;font-weight:700}
+.sibItem.picked{border-color:#3a6e4c;background:#16261d}
+.sibIcon{width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.sibIcon .sprite{width:20px;height:20px}
+.sibIcon .noSprite{font-size:13px}
+.sibName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+
+.sourceNote{font-size:11px;color:#758090;margin-top:20px;border-top:1px solid var(--line);padding-top:10px;line-height:1.5}
 
 @media(min-width:680px){
   #results{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -123,46 +228,70 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <div class="top">
   <div class="titleRow">
     <div class="brand">🎲 以撒随手查</div>
-    <div id="dbstate" class="dbstate">加载数据库…</div>
+    <div class="topRight">
+      <button id="runResetTop" class="runResetTop" hidden>重置本局 (0)</button>
+      <div id="dbstate" class="dbstate">加载数据库…</div>
+    </div>
   </div>
   <div class="searchWrap">
-    <input id="search" autocomplete="off" placeholder="搜英文 / 中文 / 效果：holy、圣杯、飞行、魂心…">
+    <input id="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜名称 / #编号 / 套装 / 外观：红针、蓝蘑菇、猫套…">
     <button id="clear" aria-label="清除">×</button>
   </div>
   <div class="chips" id="chips">
     <button class="chip on" data-filter="all">全部</button>
+    <button class="chip visChip" data-filter="visual">👁️ 看图识物</button>
+    <button class="chip setChip" data-filter="sets">🧩 14大套装</button>
     <button class="chip angel" data-filter="angel">😇 天使房</button>
     <button class="chip devil" data-filter="devil">😈 恶魔房</button>
+    <button class="chip" data-filter="planet">🪐 星象房</button>
+    <button class="chip" data-filter="secret">🔮 隐藏房</button>
     <button class="chip" data-filter="treasure">🎁 宝物房</button>
+    <button class="chip" data-filter="shop">🏪 商店</button>
+    <button class="chip" data-filter="q4">✨ Q4神装</button>
     <button class="chip" data-filter="active">⚡ 主动</button>
     <button class="chip" data-filter="trinket">🔹 饰品</button>
     <button class="chip" data-filter="card">🃏 卡牌/符文</button>
     <button class="chip" data-filter="pill">💊 药丸</button>
-    <button class="chip" data-filter="q4">Q4</button>
   </div>
 </div>
 
 <main>
   <div id="homeIntro" class="hero">
-    <h2>打游戏时就按“名字 → 拿不拿”查</h2>
-    <p>默认优先显示实战信息，不塞大表格。中文名与中文效果优先显示，同时保留英文名方便和游戏画面对照。支持常见叫法和拼错，例如「圣杯」「the beble」「moms bar」「perfect poop」。点卡片再看完整效果、道具池和 BD 提示。</p>
+    <h2>底座不认识？按「长相 / 名字 / 套装」1 秒速查</h2>
+    <p>支持直接搜外观词（如「红针」「白三角」「哭脸石头」「倒十字」）、编号（<code>#118</code>）及黑话。点开物品详情可直接查看**所属套装与全套关联物品**，还能顺手标记本局凑套进度。</p>
+    <div class="quickLookRow" id="heroQuickLook">
+      <button class="quickLookBtn" data-qlook="syringe">💉 认针管</button>
+      <button class="quickLookBtn" data-qlook="mushroom">🍄 认蘑菇</button>
+      <button class="quickLookBtn" data-qlook="book">📖 认书本</button>
+      <button class="quickLookBtn" data-qlook="dice">🎲 认骰子</button>
+      <button class="quickLookBtn" data-qlook="symbol">✝️ 十字/符号</button>
+      <button class="quickLookBtn" data-qlook="eye">👁️ 认眼球</button>
+    </div>
   </div>
+
+  <div id="subPanel" class="subPanel" hidden>
+    <div id="subChips" class="subChips"></div>
+    <div id="subBanner" class="bannerBox" hidden></div>
+  </div>
+
   <div id="recentWrap" hidden>
     <div class="sectionTitle"><b>最近查过</b><span id="recentClear">清空</span></div>
     <div id="recent"></div>
   </div>
+
   <div class="sectionTitle">
     <b id="listTitle">常用 / 高价值道具</b>
     <span><span class="count" id="shownCount">0</span> / <span class="count" id="totalCount">0</span></span>
   </div>
   <div id="results"></div>
   <button id="loadMore" class="loadMore" hidden>再显示 30 条</button>
-  <div id="empty" class="empty" hidden>没找到。可以试英文名的一部分，或者搜「飞行 / 魂心 / 主动 / 天使 / 恶魔」。</div>
+  <div id="empty" class="empty" hidden>没找到对应条目。<br>不认识底座图标可点上方「👁️ 看图识物」，或搜「红针 / 蓝蘑菇 / 猫套 / 飞行」。</div>
 </main>
 
 <div class="bottom">
   <div class="bottomInner">
     <button class="navBtn on" data-nav="search"><span class="ico">⌕</span>查询</button>
+    <button class="navBtn" data-nav="sets"><span class="ico">🧩</span>套装</button>
     <button class="navBtn" data-nav="angel"><span class="ico">😇</span>天使</button>
     <button class="navBtn" data-nav="devil"><span class="ico">😈</span>恶魔</button>
     <button class="navBtn" data-nav="fav"><span class="ico">★</span>收藏</button>
@@ -171,440 +300,440 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 
 <dialog id="detail">
   <div class="sheetHead">
-    <div class="sheetTitle" id="sheetTitle"></div>
-    <button class="closeBtn" id="sheetClose">×</button>
+    <div class="sheetHeadLeft">
+      <div class="spriteBox" id="sheetSprite"></div>
+      <div class="sheetTitleWrap">
+        <div class="sheetTitle" id="sheetTitle"></div>
+        <div class="sheetSub" id="sheetSub"></div>
+      </div>
+    </div>
+    <button class="closeBtn" id="sheetClose" aria-label="关闭">×</button>
   </div>
   <div class="sheetBody" id="sheetBody"></div>
 </dialog>
 
 <script>
-const DATA_URL="https://raw.githubusercontent.com/ceressa/isaac-codex/refs/heads/main/assets/data/items.json";
-const CN_AB_URL="https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/refs/heads/master/descriptions/ab%2B/zh_cn.lua";
-const CN_REP_URL="https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/refs/heads/master/descriptions/rep/zh_cn.lua";
-const ASSET_BASE="https://raw.githubusercontent.com/ceressa/isaac-codex/refs/heads/main/";
-const PAGE=30;
+// 多源 CDN：优先国内直连快的 jsDelivr，异常自动切换至 Fastly 节点及 GitHub Raw
+const CDN_HOSTS = [
+  "https://cdn.jsdelivr.net/gh/ceressa/isaac-codex@main/",
+  "https://fastly.jsdelivr.net/gh/ceressa/isaac-codex@main/",
+  "https://raw.githubusercontent.com/ceressa/isaac-codex/main/"
+];
+const DATA_URLS = CDN_HOSTS.map(h => h + "assets/data/items.json");
+const CN_AB_URLS = [
+  "https://cdn.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/ab%2B/zh_cn.lua",
+  "https://fastly.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/ab%2B/zh_cn.lua",
+  "https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/master/descriptions/ab%2B/zh_cn.lua"
+];
+const CN_REP_URLS = [
+  "https://cdn.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/rep/zh_cn.lua",
+  "https://fastly.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/rep/zh_cn.lua",
+  "https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/master/descriptions/rep/zh_cn.lua"
+];
+const PAGE = 30;
 
-const ALIASES={
- "圣心":"Sacred Heart","神性":"Godhead","神圣斗篷":"Holy Mantle","斗篷":"Holy Mantle",
- "圣杯":"Holy Grail","肩衣":"Scapular","启示录":"Revelation","启示录之书":"Book of Revelations",
- "撒旦圣经":"Satanic Bible","硫磺火":"Brimstone","妈妈的刀":"Mom's Knife","妈刀":"Mom's Knife",
- "契约":"The Pact","汽车电池":"Car Battery","车电池":"Car Battery","9伏":"9 Volt",
- "左手":"The Left Hand","勿忘我":"Myosotis","平锉":"Flat File","锉刀":"Flat File",
- "破损磁铁":"Broken Magnet","脑虫":"Brain Worm","癌症":"Cancer","圣经":"The Bible",
- "罪恶之书":"The Book of Sin","骰子碎片":"Dice Shard","圣光":"Holy Light",
- "保护之环":"Circle of Protection","圣衣":"Scapular","妈妈内衣":"Mom's Bra",
- "铲子":"We Need to Go Deeper!","完美便便":"Petrified Poop","石化便便":"Petrified Poop",
- "the beble":"The Bible","the beble ":"The Bible","moms bar":"Mom's Bra","mom bar":"Mom's Bra",
- "perfect poop":"Petrified Poop","the scoopy":"The Scooper","a mission page":"A Missing Page",
- "cycle of protection":"Circle of Protection","pink eye":"Pinky Eye",
- "飞行":"flight flying","魂心":"soul heart","黑心":"black heart","红心":"red heart",
- "追踪":"homing","穿透":"piercing","射速":"tears fire rate","伤害":"damage",
- "无敌":"invincible invulnerability","炸弹":"bomb","钥匙":"key","金币":"coin",
- "跟班":"familiar","主动":"active","被动":"passive","天使":"Angel Room","恶魔":"Devil Room",
- "宝物房":"Item Room","商店":"Shop","秘密房":"Secret Room","诅咒房":"Curse Room",
- "重随":"reroll","刷新":"reroll","充能":"recharge","蓝苍蝇":"blue fly","蓝蜘蛛":"blue spider",
- "猫套":"guppy","猫":"guppy","护盾":"shield mantle","减速":"slow","恐惧":"fear",
- "回血":"heal heart","地图":"map","献祭":"sacrifice","恶魔交易":"devil deal"
+window.handleImgErr = function(img) {
+  const idx = (parseInt(img.dataset.idx || "0", 10)) + 1;
+  const path = img.dataset.path;
+  if (path && idx < CDN_HOSTS.length) {
+    img.dataset.idx = idx;
+    img.src = CDN_HOSTS[idx] + path;
+  } else {
+    const span = document.createElement("span");
+    span.className = "noSprite";
+    span.textContent = "?";
+    img.replaceWith(span);
+  }
 };
 
+function renderSpriteHtml(cleanPath) {
+  if (!cleanPath) return `<span class="noSprite">?</span>`;
+  const safePath = esc(cleanPath);
+  return `<img class="sprite" loading="lazy" referrerpolicy="no-referrer" src="${esc(CDN_HOSTS[0] + cleanPath)}" data-path="${safePath}" data-idx="0" alt="" onerror="handleImgErr(this)">`;
+}
 
-const TYPE_ZH={
- "Active":"主动","Passive":"被动","Familiar":"跟班","Tear Modifier":"泪型修改",
- "Passive, Familiar":"被动 / 跟班","Passive, Tear Modifier":"被动 / 泪型修改",
- "Active, Familiar":"主动 / 跟班","Trinket":"饰品","Pill":"药丸"
+// ==================== 14 大官方套装权威定义（Repentance 基准） ====================
+const TRANSFORMATIONS = [
+  {
+    id: "guppy", icon: "🐱", name: "猫套", en: "Guppy",
+    effect: "永久飞行 + 眼泪命中敌人有 66% 概率生成高伤蓝苍蝇（造成角色 2 倍伤害）。",
+    rule: "集齐3件成型。猫头、猫爪等主动道具拿起来摸一下再放回底座也永久算1件；饰品「儿童涂鸦」必须一直戴在身上才算1件。",
+    items: ["Guppy's Head","Guppy's Paw","Dead Cat","Guppy's Tail","Guppy's Collar","Guppy's Hair Ball","Guppy's Eye","Kid's Drawing"]
+  },
+  {
+    id: "bookworm", icon: "📚", name: "书套", en: "Bookworm",
+    effect: "每次射击有 25% 概率额外并排发射一颗眼泪（兼容硫磺火、科技X等绝大多数主武器）。",
+    rule: "摸过3本不同的书即永久成型！所有主动书籍只需拿起来举过头顶即可换回原主动（进图书馆基本白送）。",
+    items: ["The Bible","The Book of Belial","The Necronomicon","Book of Shadows","Anarchist Cookbook","Book of Revelations","The Book of Sin","Monster Manual","Telepathy For Dummies","Book of Secrets","How to Jump","Satanic Bible","Book of the Dead","Book of Virtues","Lemegeton"]
+  },
+  {
+    id: "seraphim", icon: "😇", name: "天使套", en: "Seraphim",
+    effect: "永久飞行 + 成型瞬间立即获得 3 颗魂心。",
+    rule: "集齐3件神圣系道具成型。《圣经》同时计入天使套与书套，商店或图书馆遇到摸一下血赚！",
+    items: ["The Bible","Rosary","The Halo","Guardian Angel","Scapular","Celtic Cross","Mitre","Sacred Heart","Holy Grail","Dead Dove","Holy Mantle","Godhead","Sworn Protector","Holy Light","Seraphim","Spear of Destiny","Crown of Light","Circle of Protection","Immaculate Heart","Act of Contrition","Revelation","Sacred Orb","Salvation"]
+  },
+  {
+    id: "leviathan", icon: "😈", name: "恶魔套", en: "Leviathan",
+    effect: "永久飞行 + 成型瞬间立即获得 2 颗黑心。",
+    rule: "集齐3件恶魔系道具成型。「铁钉 The Nail」与「硫磺 Sulfur」作为主动摸一下即永久计入进度。",
+    items: ["Pentagram","The Mark","The Pact","Lord of the Pit","The Nail","Brimstone","Spirit of the Night","Abaddon","The Negative","Maw of the Void","Sulfur","Eye of Belial","Ocular Rift"]
+  },
+  {
+    id: "spun", icon: "💉", name: "针套", en: "Spun",
+    effect: "+2 基础面板伤害 + 0.15 移速，并在成型瞬间免费掉落一颗随机药丸。",
+    rule: "集齐3根注射器成型。Boss池、宝物房及金箱/乞丐给得很多，凑齐后伤害提升极其明显。",
+    items: ["The Virus","Roid Rage","Growth Hormones","Speed Ball","Experimental Treatment","Synthoil","Adrenaline","Euthanasia"]
+  },
+  {
+    id: "funguy", icon: "🍄", name: "蘑菇套", en: "Fun Guy",
+    effect: "+1 红心容器（并回满该格红心）。",
+    rule: "集齐3个蘑菇成型。洞穴层炸地图上的紫蘑菇有概率直接爆出小蘑菇、奇异蘑菇或蓝盖菇。",
+    items: ["1up!","Magic Mushroom","Mini Mush","Odd Mushroom","Odd Mushroom (Thin)","Odd Mushroom (Large)","Blue Cap","God's Flesh","Mucormycosis","Wavy Cap"]
+  },
+  {
+    id: "conjoined", icon: "👶", name: "连体套", en: "Conjoined",
+    effect: "额外向左右斜前方发射两道眼泪（变三发散射；仅微降 0.3 伤害与少量射速，总弹幕量质变）。",
+    rule: "集齐3个跟班宝宝成型。只要手里有追踪（圣心/神性/脑虫/弯勺）或贴脸流派，凑齐就是三倍快乐！",
+    items: ["Brother Bobby","Sister Maggy","Little Steven","Harlequin Baby","Rotten Baby","Headless Baby","Mongo Baby","King Baby","Acid Baby","Buddy in a Box","Freezer Baby","Quints","Cube Baby"]
+  },
+  {
+    id: "beelzebub", icon: "🪰", name: "苍蝇套", en: "Beelzebub",
+    effect: "永久飞行 + 房间内绝大多数普通敌对苍蝇直接变成友方或转化为蓝苍蝇。",
+    rule: "集齐3件苍蝇系道具成型（游乐场赌博机玩三苍蝇给的头奖「粪臭素 Skatole」也算1件！）。",
+    items: ["Skatole","Halo of Flies","Distant Admiration","Forever Alone","Infestation","The Mulligan","Hive Mind","Smart Fly","BBF","Best Bud","Big Fan","Friend Zone","Lost Fly","Obsessed Fan","Papa Fly","Jar of Flies","Angry Fly","Psy Fly","Bot Fly","Fruity Plum","Swarm","Plum Flute"]
+  },
+  {
+    id: "yesmother", icon: "👠", name: "妈套", en: "Yes Mother?",
+    effect: "角色身后拖着一把高伤妈妈菜刀，对追尾或贴身的敌人造成持续近战切割伤害。",
+    rule: "集齐3件「妈妈的…」系列道具成型。妈妈内衣、卫生巾、药瓶、手镯等主动摸一下放下即算1件！",
+    items: ["Mom's Underwear","Mom's Heels","Mom's Lipstick","Mom's Bra","Mom's Pad","Mom's Bottle of Pills","Mom's Contacts","Mom's Knife","Mom's Purse","Mom's Coin Purse","Mom's Wig","Mom's Eyeshadow","Mom's Key","Mom's Perfume","Mom's Pearls","Mom's Razor","Mom's Shovel","Mom's Bracelet","Mom's Ring"]
+  },
+  {
+    id: "spiderbaby", icon: "🕷️", name: "蜘蛛套", en: "Spider Baby",
+    effect: "生成一只全屏游走的蜘蛛跟班，碰到的敌人会被随机挂上魅惑、减速或恐惧异常。",
+    rule: "集齐3件蜘蛛系道具成型（主动道具「蜘蛛盒 Box of Spiders」摸一下即算）。",
+    items: ["Spider Bite","Mutant Spider","Spider Butt","Daddy Longlegs","Spider Mod","Spiderbaby","Box of Spiders","Sissy Longlegs","Juicy Sack","Bursting Sack","Parasitoid","Keeper's Kin"]
+  },
+  {
+    id: "ohcrap", icon: "💩", name: "屎套", en: "Oh Crap",
+    effect: "每打碎或炸毁任意一坨大便（含地图大便和自己放的大便），立即回复半颗红心。",
+    rule: "集齐3件大便系道具成型（大便、冲水等主动摸一下即算）。红心角色续航很稳。",
+    items: ["The Poop","E. Coli","Flush!","No. 2","Butt Bombs","Brown Nugget","Hallowed Ground","Dirty Mind","Montezuma's Revenge"]
+  },
+  {
+    id: "bob", icon: "🤢", name: "鲍勃套", en: "Bob",
+    effect: "移动时脚下持续留下绿色剧毒水迹，对踩上的地面怪物造成每秒毒伤。",
+    rule: "集齐3件成型。主动「鲍勃的烂头」摸一下即算；饰品「鲍勃的膀胱」佩戴在身上时计1件。",
+    items: ["Bob's Rotten Head","Bob's Curse","Bob's Brain","Ipecac","Bob's Bladder"]
+  },
+  {
+    id: "stompy", icon: "🦶", name: "巨大人套", en: "Stompy",
+    effect: "体型变大，走过即可直接踩碎全图石头、蘑菇和骷髅罐（省下无数炸弹！受伤还会触发震地）。",
+    rule: "累计获得3次体型变大即成型！除了拿以下道具，吃下「变大药丸 One makes you larger」每次也算1点进度。",
+    items: ["Magic Mushroom","Odd Mushroom (Large)","Leo","Thunder Thighs","One makes you larger"]
+  },
+  {
+    id: "superbum", icon: "💰", name: "超级乞丐", en: "Super Bum",
+    effect: "三个乞丐现场合体为「超级乞丐」跟班，通吃金币/红心/钥匙并以双倍效率吐出奖励！",
+    rule: "特殊机制：必须同时在身上持有以下特定的 3 个乞丐跟班才会现场合体（摸过被滚掉不算）。",
+    items: ["Bum Friend","Dark Bum","Key Bum"]
+  }
+];
+const SET_BY_ID = Object.fromEntries(TRANSFORMATIONS.map(s => [s.id, s]));
+
+// ==================== 底座「看图识物」外观特征分组与词库 ====================
+const VISUAL_GROUPS = [
+  {id: "all", label: "全部易混底座"},
+  {id: "syringe", label: "💉 针管颜色"},
+  {id: "mushroom", label: "🍄 蘑菇长相"},
+  {id: "book", label: "📖 书本封面"},
+  {id: "dice", label: "🎲 各种骰子"},
+  {id: "symbol", label: "✝️ 十字/三角/符号"},
+  {id: "eye", label: "👁️ 眼睛/眼镜"},
+  {id: "heart", label: "❤️ 心形道具"},
+  {id: "candle", label: "🕯️ 蜡烛/火焰"},
+  {id: "battery", label: "🔋 电池/电线"},
+  {id: "relic", label: "👑 皇冠/头骨/奇石"}
+];
+
+// [外观分组ID, 外观详细特征描述（供搜索与卡片提示）]
+const VISUAL_INFO = {
+  // 针管家族
+  "The Virus": ["syringe", "鲜红色液体注射器 / 红针管"],
+  "Roid Rage": ["syringe", "亮绿色液体注射器 / 绿针管"],
+  "Growth Hormones": ["syringe", "粉紫色液体注射器 / 紫针管"],
+  "Speed Ball": ["syringe", "灰白色液体注射器 / 白针管"],
+  "Experimental Treatment": ["syringe", "黄绿混色液体注射器 / 黄绿针管"],
+  "Synthoil": ["syringe", "深褐黑色机油注射器 / 黑褐针管"],
+  "Adrenaline": ["syringe", "橙红色肾上腺素注射器 / 橙红针管"],
+  "Euthanasia": ["syringe", "纯黑管身安乐死注射器 / 纯黑针管"],
+  // 蘑菇家族
+  "Magic Mushroom": ["mushroom", "红底白点大蘑菇（超级玛丽红蘑菇）"],
+  "1up!": ["mushroom", "绿底白点蘑菇（加命绿蘑菇）"],
+  "Mini Mush": ["mushroom", "矮小棕顶白杆小蘑菇"],
+  "Odd Mushroom (Thin)": ["mushroom", "细长歪脖子蓝紫伞盖高蘑菇 / 瘦蘑菇"],
+  "Odd Mushroom (Large)": ["mushroom", "粗壮矮胖蓝紫斑点大蘑菇 / 胖蘑菇"],
+  "Blue Cap": ["mushroom", "天蓝色光滑伞盖白杆蘑菇 / 蓝蘑菇"],
+  "God's Flesh": ["mushroom", "灰白苍白带红斑烂蘑菇 / 白蘑菇"],
+  "Wavy Cap": ["mushroom", "棕褐色波浪边缘细杆小蘑菇"],
+  "Mucormycosis": ["mushroom", "灰白色毛茸茸霉菌孢子团"],
+  // 书本家族
+  "The Bible": ["book", "棕色封皮印有金色十字架的书 / 棕书"],
+  "The Book of Belial": ["book", "暗红封皮印有倒五角星的书 / 恶魔红书"],
+  "The Necronomicon": ["book", "灰褐人皮骷髅脸封面的书 / 骷髅书"],
+  "Book of Shadows": ["book", "蓝色封皮印有发光白符文的书 / 无敌蓝书"],
+  "Anarchist Cookbook": ["book", "红黑拼接印有A字圆圈的书"],
+  "Book of Revelations": ["book", "天蓝封皮带白十字条纹的书 / 魂心蓝书"],
+  "The Book of Sin": ["book", "黑底紫色条纹封皮的书 / 黑紫书"],
+  "Satanic Bible": ["book", "纯黑封皮印有鲜红倒十字的书 / 黑圣经"],
+  "Monster Manual": ["book", "棕红封皮带绿色怪物爪印的书"],
+  "Telepathy For Dummies": ["book", "亮黄色与黑色横条纹封皮的书 / 黄书"],
+  "Book of Secrets": ["book", "深灰黑色印有白色大问号的书 / 问号书"],
+  "How to Jump": ["book", "白色封皮画着红色跳跃小人的书 / 白书"],
+  "Book of the Dead": ["book", "纯白骸骨肋骨镶嵌封皮的书 / 白骨书"],
+  "Book of Virtues": ["book", "宝蓝色镶金边带洁白羽翼图案的书"],
+  "Lemegeton": ["book", "深红紫边印有金色所罗门法阵的书"],
+  // 骰子家族
+  "The D6": ["dice", "经典红色六面方骰子 / 红骰子"],
+  "Eternal D6": ["dice", "纯白发光六面方骰子 / 白D6"],
+  "Spindown Dice": ["dice", "紫红色带数字刻度的二十面骰子 / 滚轮骰"],
+  "D4": ["dice", "蓝色四面金字塔三角形骰子 / 蓝三角骰"],
+  "D8": ["dice", "绿色八面菱形水晶骰子 / 绿骰子"],
+  "D10": ["dice", "紫青色十面陀螺状骰子"],
+  "D12": ["dice", "橙黄色十二面五边形骰子 / 橙黄骰"],
+  "D20": ["dice", "灰白色二十面圆球状多边形骰子 / 白D20"],
+  "D100": ["dice", "大号纯白密密麻麻满是黑点的圆骰子"],
+  "D1": ["dice", "白色方骰子正中只有一个红点"],
+  "D7": ["dice", "深灰蓝色不规则七面骰子"],
+  "D Infinity": ["dice", "粉紫色发光横向8字无限符号骰子 / 粉骰子"],
+  "Dice Shard": ["dice", "摔碎的一半红色六面骰子残片"],
+  // 十字架 / 三角 / 宗教与星象符号
+  "Godhead": ["symbol", "发光白三角内嵌眼睛与金色光环 / 白三角"],
+  "The Mind": ["symbol", "橙红色发光倒三角内嵌大脑图案 / 红三角"],
+  "The Body": ["symbol", "金黄色发光三角内嵌躯干图案 / 黄三角"],
+  "The Soul": ["symbol", "天蓝色发光三角内嵌漩涡图案 / 蓝三角"],
+  "Pentagram": ["symbol", "暗红血色圆圈五角星五芒星"],
+  "Abaddon": ["symbol", "纯黑羊角恶魔邪印符号"],
+  "The Mark": ["symbol", "鲜红三个6组成的恶魔烙印符号"],
+  "Lord of the Pit": ["symbol", "鲜红色倒十字架符号 / 红倒十字"],
+  "Brimstone": ["symbol", "鲜红底部无穷大圈加双横杠硫磺十字 / 红符号"],
+  "Maw of the Void": ["symbol", "黑红扭曲张嘴漩涡符号"],
+  "Rosary": ["symbol", "蓝白串珠挂着小十字架的念珠项链"],
+  "Celtic Cross": ["symbol", "灰白色带圆环的石质凯尔特十字架"],
+  "The Relic": ["symbol", "金黄色粗边框正十字架 / 金十字"],
+  "Holy Mantle": ["symbol", "天蓝色发光正十字架披风图标 / 蓝十字"],
+  "The Wafer": ["symbol", "浅米黄色圆形印有小十字的薄饼 / 圆白饼"],
+  "Eucharist": ["symbol", "金色圣爵酒杯上方悬浮白色圆圣饼"],
+  "Act of Contrition": ["symbol", "缠绕滴血荆棘的木十字架"],
+  "Dogma": ["symbol", "黑白电视雪花噪点构成的正十字架"],
+  "Sacred Orb": ["symbol", "金十字底座托着的洁白发光圆球宝珠"],
+  "Uranus": ["symbol", "冰蓝色星球天文学符号（上箭下圆点）/ 星象蓝符"],
+  "Terra": ["symbol", "冰蓝色圆圈内嵌十字架地球符号 / 星象蓝圆十字"],
+  "Luna": ["symbol", "冰蓝色弯月新月符号"],
+  "Sol": ["symbol", "冰蓝色圆圈中心一点太阳符号"],
+  // 眼睛与眼镜
+  "Polyphemus": ["eye", "巨大单颗白色圆眼球（蓝瞳孔）/ 大眼珠"],
+  "The Inner Eye": ["eye", "品字形排列的三颗小眼球 / 三颗眼"],
+  "Mutant Spider": ["eye", "两排四颗白色小眼球 / 四颗眼"],
+  "20/20": ["eye", "黑色粗方框近视眼镜 / 黑框眼镜"],
+  "Proptosis": ["eye", "连着粉红肉筋凸出充血的眼球"],
+  "Cursed Eye": ["eye", "苍白灰暗无瞳孔圆珠子 / 灰白圆珠"],
+  "Mom's Contacts": ["eye", "一半鲜红一半纯白的眼球（红隐形眼镜）"],
+  "The Peeper": ["eye", "带红血丝往上看的大眼珠"],
+  "Bloodshot Eye": ["eye", "布满血丝往侧看的圆眼球"],
+  "Evil Eye": ["eye", "深蓝白圈同心圆恶魔护符眼球 / 蓝眼珠"],
+  "Eye of Belial": ["eye", "暗红血色发光竖瞳恶魔眼 / 红竖瞳眼"],
+  "Eye of the Occult": ["eye", "亮紫红色三角边框邪能竖瞳眼 / 紫三角眼"],
+  "Ocular Rift": ["eye", "紫黑星云裂隙漩涡状眼睛"],
+  "Guppy's Eye": ["eye", "黄绿色带黑竖瞳的猫眼珠 / 黄绿猫眼"],
+  // 心形家族
+  "Sacred Heart": ["heart", "头顶火焰缠绕荆棘的发光红白圣心"],
+  "Immaculate Heart": ["heart", "环绕白玫瑰花插着短剑的粉红圣心"],
+  "Yum Heart": ["heart", "右上角被咬掉一口的鲜红爱心"],
+  "Yuck Heart": ["heart", "发绿腐烂流脓长虫的坏死爱心"],
+  "<3": ["heart", "饱满光滑的标准鲜红大爱心"],
+  "Isaac's Heart": ["heart", "带主动脉血管的粉红解剖心脏"],
+  "Candy Heart": ["heart", "粉黄蓝多颗彩色糖果小爱心"],
+  "Heartbreak": ["heart", "从中间裂开锯齿缝的破碎红心"],
+  "Empty Heart": ["heart", "内部漆黑掏空的暗红边框空心"],
+  // 蜡烛与火焰
+  "Red Candle": ["candle", "燃烧着火苗的红色蜡烛 / 红蜡烛"],
+  "The Candle": ["candle", "燃烧着幽蓝火焰的蓝色蜡烛 / 蓝蜡烛"],
+  "Black Candle": ["candle", "燃烧着紫白色火苗的纯黑蜡烛 / 黑蜡烛"],
+  "Paschal Candle": ["candle", "印有金色十字架的粗大白蜡烛 / 白蜡烛"],
+  // 电池与电线
+  "The Battery": ["battery", "黑绿相间圆柱形五号干电池 / 绿黑电池"],
+  "9 Volt": ["battery", "蓝色外壳红顶双触点方形9V电池 / 蓝方电池"],
+  "Car Battery": ["battery", "黑壳红盖带正负桩头的方形汽车电瓶"],
+  "4.5 Volt": ["battery", "金橙色与黑色相间的圆柱电池 / 橙黑电池"],
+  "Jumper Cables": ["battery", "一红一黑两根带金属夹子的电瓶搭火线"],
+  // 皇冠 / 头骨 / 奇石
+  "Glitched Crown": ["relic", "闪烁红蓝绿故障像素噪点的金皇冠 / 乱码皇冠"],
+  "Crown of Light": ["relic", "淡蓝灰白色菱形水晶皇冠 / 蓝白皇冠"],
+  "Dark Prince's Crown": ["relic", "漆黑镶嵌红宝石的尖刺恶魔皇冠 / 黑皇冠"],
+  "Rock Bottom": ["relic", "长着悲伤哭脸流着两行泪的灰圆石头 / 哭脸石头"],
+  "Small Rock": ["relic", "棱角分明的深灰色尖石头块 / 灰尖石"],
+  "Goat Head": ["relic", "长着两只灰色弯角的白色山羊头骨 / 白羊头"],
+  "Curved Horn": ["relic", "一对棕色螺旋弯曲的恶魔公羊角 / 弯羊角"],
+  "Death Certificate": ["relic", "印有骷髅印章的米白色折角羊皮纸证明书"],
+  "R Key": ["relic", "电脑键盘上拆下来的灰白色大写字母 R 按键"]
 };
-const POOL_ZH={
- "Item Room":"宝物房","Treasure Room":"宝物房","Devil Room":"恶魔房","Angel Room":"天使房",
- "Boss Room":"Boss房","Shop":"商店","Secret Room":"隐藏房","Super Secret Room":"超级隐藏房",
- "Curse Room":"诅咒房","Library":"图书馆","Golden Chest":"金箱","Red Chest":"红箱",
- "Planetarium":"星象房","Ultra Secret Room":"究极隐藏房","Crane Game":"抓娃娃机",
- "Key Beggar":"钥匙乞丐","Bomb Beggar":"炸弹乞丐","Beggar":"乞丐","Demon Beggar":"恶魔乞丐",
- "Greed Mode Item Room":"贪婪模式宝物房","Greed Mode Shop":"贪婪模式商店",
- "Greed Mode Devil Room":"贪婪模式恶魔房","Greed Mode Angel Room":"贪婪模式天使房",
- "Greed Mode Boss Room":"贪婪模式Boss房","Greed Mode Secret Room":"贪婪模式隐藏房",
- "Mom's Chest":"妈妈的箱子","Wooden Chest":"木箱","Old Chest":"旧箱"
+
+const ALIASES = {
+  "圣心":"Sacred Heart","神性":"Godhead","神圣斗篷":"Holy Mantle","斗篷":"Holy Mantle",
+  "圣杯":"Holy Grail","肩衣":"Scapular","启示录":"Revelation","启示录之书":"Book of Revelations",
+  "撒旦圣经":"Satanic Bible","硫磺火":"Brimstone","妈妈的刀":"Mom's Knife","妈刀":"Mom's Knife",
+  "精神刀":"Spirit Sword","c刀":"C Section","剖腹产":"C Section","大眼":"Polyphemus",
+  "科技x":"Tech X","小蘑菇":"Magic Mushroom","魔菇":"Magic Mushroom","白猫头":"Tammy's Head",
+  "黑猫头":"Guppy's Head","猫爪":"Guppy's Paw","九命猫":"Dead Cat","死猫":"Dead Cat",
+  "儿童涂鸦":"Kid's Drawing","小孩涂鸦":"Kid's Drawing","弯羊角":"Curved Horn","羊角":"Curved Horn",
+  "r键":"R Key","死亡证明":"Death Certificate","岩石底":"Rock Bottom","谷底石":"Rock Bottom","哭脸石头":"Rock Bottom",
+  "故障王冠":"Glitched Crown","乱码皇冠":"Glitched Crown","神圣宝珠":"Sacred Orb","滚轮骰":"Spindown Dice",
+  "天梯":"The Stairway","圣饼":"The Wafer","虚空":"Void","无底坑":"Abyss","防弹苍蝇":"Psy Fly","灵能苍蝇":"Psy Fly",
+  "契约":"The Pact","汽车电池":"Car Battery","车电池":"Car Battery","9伏":"9 Volt",
+  "左手":"The Left Hand","勿忘我":"Myosotis","平锉":"Flat File","锉刀":"Flat File",
+  "破损磁铁":"Broken Magnet","脑虫":"Brain Worm","癌症":"Cancer","圣经":"The Bible",
+  "罪恶之书":"The Book of Sin","骰子碎片":"Dice Shard","圣光":"Holy Light",
+  "保护之环":"Circle of Protection","圣衣":"Scapular","妈妈内衣":"Mom's Bra",
+  "铲子":"We Need to Go Deeper!","完美便便":"Petrified Poop","石化便便":"Petrified Poop",
+  "the beble":"The Bible","moms bar":"Mom's Bra","mom bar":"Mom's Bra",
+  "perfect poop":"Petrified Poop","the scoopy":"The Scooper","a mission page":"A Missing Page",
+  "cycle of protection":"Circle of Protection","pink eye":"Pinky Eye",
+  // 套装搜索直达词
+  "猫套":"guppy","嗝屁猫":"guppy","书套":"bookworm","书虫套":"bookworm",
+  "天使套":"seraphim","炽天使":"seraphim","恶魔套":"leviathan","利维坦":"leviathan",
+  "针套":"spun","注射器套":"spun","蘑菇套":"funguy","连体套":"conjoined","宝宝套":"conjoined",
+  "苍蝇套":"beelzebub","别西卜":"beelzebub","妈套":"yesmother","蜘蛛套":"spiderbaby",
+  "屎套":"ohcrap","大便套":"ohcrap","鲍勃套":"bob","巨大人套":"stompy","踩踏套":"stompy","超级乞丐":"superbum",
+  // 常见词条
+  "飞行":"flight flying","魂心":"soul heart","黑心":"black heart","红心":"red heart",
+  "骨心":"bone heart","碎心":"broken heart","腐心":"rotten heart",
+  "追踪":"homing","穿透":"piercing","射速":"tears fire rate","伤害":"damage",
+  "无敌":"invincible invulnerability","炸弹":"bomb","钥匙":"key","金币":"coin",
+  "跟班":"familiar","主动":"active","被动":"passive","天使":"Angel Room","恶魔":"Devil Room",
+  "宝物房":"Item Room","商店":"Shop","秘密房":"Secret Room","隐藏房":"Secret Room",
+  "星象房":"Planetarium","诅咒房":"Curse Room","重随":"reroll","刷新":"reroll","充能":"recharge",
+  "蓝苍蝇":"blue fly","蓝蜘蛛":"blue spider","护盾":"shield mantle","回血":"heal heart","献祭":"sacrifice"
 };
 
-let CN={collectibles:{},trinkets:{},cards:{},pills:{}};
-
-function cleanCN(s){
- if(!s)return "";
- const iconMap={
-  "Tears":"射速","Damage":"伤害","Range":"射程","Speed":"移速","Shotspeed":"弹速","Luck":"幸运",
-  "SoulHeart":"魂心","BlackHeart":"黑心","HalfBlackHeart":"半黑心","Heart":"红心","HalfHeart":"半红心",
-  "EmptyHeart":"心之容器","Bomb":"炸弹","Key":"钥匙","Coin":"硬币","Battery":"电池","Card":"卡牌",
-  "Rune":"符文","Pill":"药丸","TreasureRoom":"宝物房","Shop":"商店","BossRoom":"Boss房",
-  "SecretRoom":"隐藏房","SuperSecretRoom":"超级隐藏房","DevilRoom":"恶魔房","AngelRoom":"天使房",
-  "Planetarium":"星象房","CursedRoom":"诅咒房","Warning":"⚠️","Timer":"⏱","Poison":"中毒",
-  "Fear":"恐惧","Slow":"减速","Charm":"魅惑","Petrify":"石化","Freezing":"冻结","HealingRed":"回血"
- };
- let out=s;
- out=out.replace(/\{\{Color[^}]+\}\}|\{\{CR\}\}/g,"");
- out=out.replace(/\{\{Collectible(\d+)\}\}/g,"道具#$1");
- out=out.replace(/\{\{Trinket(\d+)\}\}/g,"饰品#$1");
- out=out.replace(/\{\{Player(\d+)\}\}/g,"角色#$1");
- out=out.replace(/\{\{([^}]+)\}\}/g,(m,k)=>iconMap[k]||"");
- out=out.replace(/#/g,"；");
- out=out.replace(/\s*；\s*/g,"；");
- return out.trim();
-}
-
-function cnType(type){
- if(!type)return "";
- return type.split(",").map(x=>TYPE_ZH[x.trim()]||x.trim()).join(" / ");
-}
-function cnPoolText(pool){
- if(!pool)return "";
- return pool.split(/[,;/|]+/).map(x=>x.trim()).filter(Boolean).map(x=>POOL_ZH[x]||x).join(", ");
-}
-function parseLuaArray(text, assignment){
- const safe=assignment.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
- const re=new RegExp(safe+"\\s*=\\s*\\{([\\s\\S]*?)\\n\\}","m");
- const m=text.match(re); if(!m)return {};
- const out={};
- const rowRe=/\{\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\}/g;
- let r;
- while((r=rowRe.exec(m[1]))!==null) out[String(r[1])]={name:r[2],desc:cleanCN(r[3])};
- return out;
-}
-function parseLuaIndexed(text, tableName){
- const re=new RegExp("local\\s+"+tableName+"\\s*=\\s*\\{([\\s\\S]*?)\\n\\}","m");
- const m=text.match(re); if(!m)return {};
- const out={};
- const rowRe=/\[\s*\d+\s*\]\s*=\s*\{\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\}/g;
- let r;
- while((r=rowRe.exec(m[1]))!==null) out[String(r[1])]={name:r[2],desc:cleanCN(r[3])};
- return out;
-}
-function mergeObj(a,b){return Object.assign({},a||{},b||{})}
-function parseChinesePacks(ab,rep){
- const baseCollect=parseLuaArray(ab,"EID.descriptions[languageCode].collectibles");
- const baseTrink=parseLuaArray(ab,"EID.descriptions[languageCode].trinkets");
- const baseCards=parseLuaArray(ab,"EID.descriptions[languageCode].cards");
- const basePills=parseLuaArray(ab,"EID.descriptions[languageCode].pills");
- const repCollect=parseLuaIndexed(rep,"repCollectibles");
- const repTrink=parseLuaIndexed(rep,"repTrinkets");
- const repCards=parseLuaIndexed(rep,"repCards");
- const repPills=parseLuaIndexed(rep,"repPills");
- CN.collectibles=mergeObj(baseCollect,repCollect);
- CN.trinkets=mergeObj(baseTrink,repTrink);
- CN.cards=mergeObj(baseCards,repCards);
- CN.pills=mergeObj(basePills,repPills);
-}
-function cnEntry(kind,id){
- const k=String(id??"");
- if(kind==="Collectible")return CN.collectibles[k];
- if(kind==="Trinket")return CN.trinkets[k];
- if(kind==="Card"||kind==="Rune/Card")return CN.cards[k];
- if(kind==="Pill")return CN.pills[k];
- return null;
-}
-
-const CURATED={
- "Sacred Heart":[5,"基本必拿","天使房顶级输出核心：巨额伤害倍率 + 追踪。","输出核心,追踪,天使"],
- "Godhead":[5,"基本必拿","追踪 + 伤害光环，顶级泪型。","输出核心,追踪,光环"],
- "Holy Mantle":[5,"基本必拿","每房第一次伤害免费抵消，稳定性极高。","生存,护盾"],
- "The Wafer":[5,"基本必拿","后期生存神装，高伤楼层收益巨大。","生存,减伤"],
- "Revelation":[5,"基本必拿","永久飞行 + 额外蓄力圣光束。","飞行,额外输出"],
- "Holy Grail":[5,"通常直接拿","+1 红心容器 + 永久飞行。","生存,飞行"],
- "Crown of Light":[5,"强烈推荐","满红心条件下输出爆炸；受伤后会暂时掉核心增益。","条件增伤"],
- "Sacred Orb":[5,"越早越强","过滤大量低质量道具，是长期运营神装。","运营,道具质量"],
- "The Stairway":[5,"越早越强","后续楼层获得天使商店机会，经济/运营非常强。","运营,天使"],
- "Eucharist":[5,"路线核心","后续符合条件的 Deal 固定走天使房。","路线,天使"],
- "Book of Revelations":[5,"强烈推荐","稳定产魂心，推进主线非常强。","主动,魂心,生存"],
- "Brimstone":[5,"输出核心","蓄力硫磺激光；极强，但会改变攻击形态。","输出核心,泪型"],
- "Mom's Knife":[5,"输出核心","极高伤害上限；大幅改变手感和部分泪型联动。","输出核心,近战"],
- "Twisted Pair":[5,"强烈推荐","两个高强度恶魔跟班，复制射击体系。","跟班,输出"],
- "Incubus":[5,"强烈推荐","复制角色射击体系，成型 Build 中价值很高。","跟班,复制输出"],
- "The Pact":[5,"基本直接拿","伤害 + 射速 + 魂心，直接且稳定。","输出,生存"],
- "Satanic Bible":[5,"强主动","稳定黑心；Boss前使用会改变 Boss 奖励逻辑。","主动,黑心,恶魔"],
- "Death's Touch":[5,"强烈推荐","伤害提升 + 穿透镰刀泪。","输出,穿透"],
- "Abaddon":[5,"很强但看血量","大幅强化并重构红心/黑心体系。","输出,黑心"],
- "Eye of Belial":[5,"强烈推荐","穿透后追踪并强化，清怪和Boss都强。","穿透,追踪"],
- "Succubus":[5,"强烈推荐","伤害光环 + 圈内增伤。","跟班,增伤"],
- "Ocular Rift":[5,"强烈推荐","黑洞泪吸怪吸弹，攻防一体。","控场,防弹"],
- "Eye of the Occult":[5,"强烈推荐","增伤 + 可操纵眼泪，需要适应操作。","输出,操控"],
- "Car Battery":[5,"强主动时必拿","主动效果双触发；与产心/产卡类主动特别强。","主动流,双触发"],
- "9 Volt":[5,"强主动时优先","缩短主动循环，与高价值主动非常搭。","主动流,充能"],
- "The Battery":[4,"强主动时好用","可以储存额外主动充能。","主动流,储能"],
- "Sulfur":[5,"强烈推荐","当前房获得 Brimstone，Boss爆发很高。","主动,输出"],
- "Guppy's Paw":[5,"强生存/猫套","红心容器换大量魂心；Guppy组件。","Guppy,魂心"],
- "The Left Hand":[4,"看路线","冲Guppy/红箱强；进The Chest前通常重新评估是否继续戴。","Guppy,红箱"],
- "Myosotis":[4,"推荐","最多把4个未捡拾取物带到下一层，资源运营舒服。","资源运营"],
- "Flat File":[4,"推荐","大量尖刺失效，Curse Room几乎免费；献祭前注意取下。","探索,生存"],
- "Broken Magnet":[2,"一般不换强饰品","只吸金币，纯便利。","便利"],
- "Brain Worm":[5,"顶级饰品","90°拐弯追敌，命中率提升明显。","饰品,追踪"],
- "Cancer":[5,"顶级饰品","优秀 Fire Rate 提升，泛用极强。","饰品,射速"],
- "Circle of Protection":[4,"推荐","光环伤害 + 弹幕防御，后期弹幕战舒服。","天使,防弹"],
- "Mitre":[4,"前中期推荐","提高魂心资源倾向，越早拿越值。","天使,魂心"],
- "Seraphim":[4,"推荐","稳定高质量输出跟班。","天使,跟班"],
- "Scapular":[4,"推荐","低红心阈值触发魂心保命，每层可重置。","生存,魂心"],
- "The Gamekid":[3,"能用","短暂无敌/撞怪/回血，后期一般。","主动,无敌"],
- "Mr. ME!":[4,"功能很强","开锁、取物、处理付费底座等，运营能力强。","主动,探索"],
- "We Need to Go Deeper!":[3,"看目标","跳层/Crawl Space工具；别把需要完成标记的关键Boss跳掉。","主动,跳层"],
- "Mom's Bra":[2,"偏弱","全房短暂石化控制；通常不换强主动。","主动,控制"],
- "Petrified Poop":[4,"前期推荐","打便便更容易出资源，前几层尤其值。","饰品,资源"],
- "Dice Shard":[5,"强消耗品","当前房同时触发一次D6+D20，最适合刷垃圾道具底座。","重随,消耗品"],
- "Curse of the Tower":[1,"新手慎拿","受伤后生成大量炸弹，很容易二次伤害自己。","高风险"],
- "Mom's Toenail":[1,"通常不推荐","周期性妈妈大脚可能误伤自己。","高风险"],
- "Dataminer":[1,"通常不推荐","随机属性和异常效果，稳定通关价值低。","随机,高风险"]
+const TYPE_ZH = {
+  "Active":"主动","Passive":"被动","Familiar":"跟班","Tear Modifier":"泪型修改",
+  "Passive, Familiar":"被动 / 跟班","Passive, Tear Modifier":"被动 / 泪型修改",
+  "Active, Familiar":"主动 / 跟班","Trinket":"饰品","Pill":"药丸"
+};
+const POOL_ZH = {
+  "Item Room":"宝物房","Treasure Room":"宝物房","Devil Room":"恶魔房","Angel Room":"天使房",
+  "Boss Room":"Boss房","Shop":"商店","Secret Room":"隐藏房","Super Secret Room":"超级隐藏房",
+  "Curse Room":"诅咒房","Library":"图书馆","Golden Chest":"金箱","Red Chest":"红箱",
+  "Planetarium":"星象房","Ultra Secret Room":"究极隐藏房","Crane Game":"抓娃娃机",
+  "Key Beggar":"钥匙乞丐","Bomb Beggar":"炸弹乞丐","Beggar":"乞丐","Demon Beggar":"恶魔乞丐",
+  "Rotten Beggar":"腐烂乞丐","Battery Bum":"电池乞丐",
+  "Greed Mode Item Room":"贪婪宝物房","Greed Mode Shop":"贪婪商店",
+  "Greed Mode Devil Room":"贪婪恶魔房","Greed Mode Angel Room":"贪婪天使房",
+  "Greed Mode Boss Room":"贪婪Boss房","Greed Mode Secret Room":"贪婪隐藏房",
+  "Mom's Chest":"妈妈的箱子","Wooden Chest":"木箱","Old Chest":"旧箱"
 };
 
-let rows=[], filtered=[], mode="all", viewLimit=PAGE;
-let favs=new Set(JSON.parse(localStorage.getItem("isaac_favs")||"[]"));
-let recent=JSON.parse(localStorage.getItem("isaac_recent")||"[]");
+const PILL_NAME_ZH = {
+  "Bad Gas":"毒屁","Bad Trip":"幻觉犯了","Balls of Steel":"钢铁之球","Bombs are Key":"炸弹变钥匙",
+  "Explosive Diarrhea":"爆炸性腹泻","Full Health":"满血恢复","Health Down":"体力下降","Health Up":"体力上升",
+  "I Found Pills":"我找到了药丸","Puberty":"青春期","Pretty Fly":"漂亮苍蝇","Range Down":"射程下降",
+  "Range Up":"射程上升","Speed Down":"移速下降","Speed Up":"移速上升","Tears Down":"射速下降",
+  "Tears Up":"射速上升","Luck Down":"幸运下降","Luck Up":"幸运上升","Telepills":"传送药丸",
+  "48 Hour Energy!":"48小时能量！","Hematemesis":"吐血","Paralysis":"麻痹","I can see forever!":"我能看穿一切！",
+  "Pheromones":"费洛蒙","Amnesia":"失忆症","Lemon Party":"柠檬派对","R U A Wizard?":"你是巫师吗？",
+  "Percs!":"止痛药！","Addicted!":"成瘾！","Re-Lax":"泻药","???":"？？？","One makes you larger":"变大药丸",
+  "One makes you small":"变小药丸","Infested!":"寄生虫！","Infested?":"寄生虫？","Power Pill!":"大力丸！",
+  "Retro Vision":"复古视野","Friends Till The End!":"永远的朋友！","X-Lax":"强效泻药","Something's wrong...":"有些不对劲…",
+  "I'm Drowsy...":"好困…","I'm Excited!!!":"好兴奋！！！","Gulp!":"吞下！","Horf!":"呕吐！",
+  "Feels like I'm walking on sunshine!":"如沐阳光！","Vurp!":"反刍！","Shot Speed Down":"弹速下降",
+  "Shot Speed Up":"弹速上升","Experimental Pill":"实验性药丸"
+};
 
-const $=id=>document.getElementById(id);
-function norm(s){return String(s||"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9\u4e00-\u9fff]+/g," ").trim()}
-function kindOf(x){
- if(x.id_kind==="ItemID") return "Collectible";
- if(x.id_kind==="TrinketID") return "Trinket";
- if(x.id_kind==="CardID"){
-   const s=(x.name+" "+(x.section||"")+" "+(x.tags||[]).join(" ")).toLowerCase();
-   return /rune|soul of|rune shard/.test(s)?"Rune/Card":"Card";
- }
- if(x.category==="pill")return "Pill";
- return x.section||"Other";
-}
-function meta(x,k){return x.metadata?.[k]||""}
-function pools(x){return meta(x,"Item Pool")||meta(x,"Item Pools")||""}
-function sprite(x){return x.sprite?ASSET_BASE+x.sprite:""}
-function expandPills(items){
- const group=new Set(["Rebirth Pills A - L","Rebirth Pills P - Z","Afterbirth Pills","Afterbirth+ Pills","Repentance Pills"]);
- const out=[], pills=[];
- for(const x of items){
-   if(group.has(x.name)){
-     for(const line of (x.description||[])){
-       const i=line.indexOf(" - ");
-       if(i>0)pills.push({name:line.slice(0,i),description:[line.slice(i+3)],category:"pill",section:"Pills",id_kind:"Pill",id_number:"",quality:null,metadata:{Type:"Pill"},tags:["pill"]});
-     }
-   }else out.push(x);
- }
- // Platinum God pill groups are alphabetical, so map Chinese pills by English effect text only when possible later.
- // Keep IDs blank rather than assigning the wrong official effect ID.
- return out.concat(pills);
-}
-function genericRec(r){
- if(r.kind!=="Collectible") return [3,"看效果/Build",""];
- const q=r.quality;
- if(q===4)return [5,"通常优先","Q4通常是高价值道具，但仍注意攻击形态冲突。"];
- if(q===3)return [4,"通常值得拿","Q3整体强度较高，结合当前Build判断。"];
- if(q===2)return [3,"看Build","Q2经常是联动件/中等提升。"];
- if(q===1)return [2,"偏弱或看联动","Q1不代表绝对不能拿，但优先级通常较低。"];
- if(q===0)return [1,"谨慎/特殊玩法","Q0多为高风险、特殊用途或低收益。"];
- return [3,"看效果",""];
-}
-function rowFrom(x){
- const kind=kindOf(x), id=x.id_number??"", trans=cnEntry(kind,id);
- const cur=CURATED[x.name], gen=genericRec({kind,quality:x.quality});
- const c=cur||gen;
- const rawType=meta(x,"Type")||(kind==="Trinket"?"Trinket":kind==="Pill"?"Pill":"");
- const rawPool=pools(x);
- return {
-  raw:x,name:x.name||"",nameZh:trans?.name||"",kind,id,quality:x.quality,
-  type:rawType,typeZh:cnType(rawType),
-  recharge:meta(x,"Recharge Time")||meta(x,"Recharge")||"",
-  pool:rawPool,poolZh:cnPoolText(rawPool),pickup:x.pickup||"",
-  effect:(x.description||[]).join(" • "),effectZh:trans?.desc||"",
-  tags:(x.tags||[]).join(" "),sprite:sprite(x),
-  rec:c[0], verdict:c[1], advice:c[2]||"", bd:cur?.[3]||""
- };
-}
-function lev(a,b){
- if(Math.abs(a.length-b.length)>3)return 99;
- const dp=Array(b.length+1).fill(0).map((_,j)=>j);
- for(let i=1;i<=a.length;i++){
-   let prev=dp[0];dp[0]=i;
-   for(let j=1;j<=b.length;j++){
-     const tmp=dp[j];
-     dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));
-     prev=tmp;
-   }
- }
- return dp[b.length];
-}
-function expandAlias(q){
- let raw=q.trim();
- const n=norm(raw);
- for(const [a,b] of Object.entries(ALIASES)){
-   if(norm(a)===n)return b;
- }
- let expanded=raw;
- for(const [a,b] of Object.entries(ALIASES)){
-   if(expanded.includes(a))expanded=expanded.replaceAll(a,b);
- }
- return expanded;
-}
-function searchScore(r,q){
- if(!q)return 1;
- const nq=norm(q), nn=norm(r.name);
- if(nn===nq)return 1000;
- if(nn.startsWith(nq))return 800;
- if(nn.includes(nq))return 650;
- const blob=norm([r.name,r.nameZh,r.pickup,r.effect,r.effectZh,r.pool,r.poolZh,r.type,r.typeZh,r.kind,r.tags,r.advice,r.bd].join(" "));
- if(blob.includes(nq))return 350;
- const qt=nq.split(" ").filter(Boolean);
- if(qt.length && qt.every(t=>blob.includes(t)))return 300;
- if(nq.length>=4 && lev(nn,nq)<=2)return 500;
- return 0;
-}
-function modeOk(r){
- if(mode==="all")return true;
- if(mode==="angel")return /Angel Room/i.test(r.pool);
- if(mode==="devil")return /Devil/i.test(r.pool);
- if(mode==="treasure")return /Item Room/i.test(r.pool);
- if(mode==="active")return /\bActive\b/i.test(r.type);
- if(mode==="trinket")return r.kind==="Trinket";
- if(mode==="card")return r.kind==="Card"||r.kind==="Rune/Card";
- if(mode==="pill")return r.kind==="Pill";
- if(mode==="q4")return r.quality===4;
- if(mode==="fav")return favs.has(r.name);
- return true;
-}
-const HOT=["Sacred Heart","Holy Mantle","Godhead","Brimstone","Mom's Knife","The Pact","Satanic Bible","Car Battery","Book of Revelations","Revelation","Holy Grail","The Wafer","Crown of Light","Twisted Pair","Incubus","Death's Touch","Ocular Rift","Eye of the Occult","Cancer","Brain Worm","Dice Shard","Myosotis","Flat File","The Left Hand"];
+let CN = {collectibles:{}, trinkets:{}, cards:{}, pills:{}, pillsByName:{}};
 
-function apply(pushRecent=false){
- const raw=$("search").value.trim(), q=expandAlias(raw);
- if(pushRecent&&raw){addRecent(raw)}
- let arr=[];
- if(!raw && mode==="all"){
-   const map=new Map(rows.map(r=>[r.name,r]));
-   arr=HOT.map(n=>map.get(n)).filter(Boolean);
-   $("listTitle").textContent="常用 / 高价值道具";
- }else{
-   arr=rows.map(r=>({r,score:searchScore(r,q)}))
-     .filter(o=>modeOk(o.r) && (!raw||o.score>0))
-     .sort((a,b)=> raw ? b.score-a.score || b.r.rec-a.r.rec || a.r.name.localeCompare(b.r.name)
-                       : b.r.rec-a.r.rec || (b.r.quality??-1)-(a.r.quality??-1) || a.r.name.localeCompare(b.r.name))
-     .map(o=>o.r);
-   $("listTitle").textContent= mode==="fav"?"我的收藏": raw?`“${raw}”的结果`:"筛选结果";
- }
- filtered=arr;viewLimit=PAGE;render();
+function cleanCN(s) {
+  if (!s) return "";
+  const iconMap = {
+    "Tears":"射速","Damage":"伤害","Range":"射程","Speed":"移速","Shotspeed":"弹速","Luck":"幸运",
+    "SoulHeart":"魂心","BlackHeart":"黑心","HalfBlackHeart":"半黑心","Heart":"红心","HalfHeart":"半红心",
+    "EmptyHeart":"心之容器","BoneHeart":"骨心","RottenHeart":"腐心","BrokenHeart":"碎心",
+    "Bomb":"炸弹","Key":"钥匙","Coin":"硬币","Battery":"电池","Card":"卡牌",
+    "Rune":"符文","Pill":"药丸","TreasureRoom":"宝物房","Shop":"商店","BossRoom":"Boss房",
+    "SecretRoom":"隐藏房","SuperSecretRoom":"超级隐藏房","DevilRoom":"恶魔房","AngelRoom":"天使房",
+    "Planetarium":"星象房","CursedRoom":"诅咒房","Warning":"⚠️","Timer":"⏱","Poison":"中毒",
+    "Fear":"恐惧","Slow":"减速","Charm":"魅惑","Petrify":"石化","Freezing":"冻结","HealingRed":"回血"
+  };
+  let out = s;
+  out = out.replace(/\{\{Color[^}]+\}\}|\{\{CR\}\}/g, "");
+  out = out.replace(/\{\{Collectible(\d+)\}\}/g, "道具#$1");
+  out = out.replace(/\{\{Trinket(\d+)\}\}/g, "饰品#$1");
+  out = out.replace(/\{\{Player(\d+)\}\}/g, "角色#$1");
+  out = out.replace(/\{\{([^}]+)\}\}/g, (m, k) => iconMap[k] || "");
+  out = out.replace(/#/g, "；").replace(/\s*；\s*/g, "；");
+  return out.trim();
 }
-function recClass(n){return n>=5?"rec5":n===4?"rec4":n===3?"rec3":"rec2"}
-function qBadge(r){return r.quality==null?"":`<span class="badge q${r.quality}">Q${r.quality}</span>`}
-function poolBadges(pool,max=2){
- if(!pool)return "";
- return pool.split(/[,;/|]+/).map(s=>s.trim()).filter(Boolean).slice(0,max).map(p=>{
-  const cls=/Angel/i.test(p)?"poolAngel":/Devil/i.test(p)?"poolDevil":"";
-  return `<span class="badge ${cls}">${esc(POOL_ZH[p]||p)}</span>`;
- }).join("");
+
+function cnType(type) {
+  if (!type) return "";
+  return type.split(",").map(x => TYPE_ZH[x.trim()] || x.trim()).join(" / ");
 }
-function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
-function render(){
- const show=filtered.slice(0,viewLimit);
- $("totalCount").textContent=filtered.length;$("shownCount").textContent=show.length;
- $("empty").hidden=filtered.length>0;$("loadMore").hidden=viewLimit>=filtered.length;
- $("homeIntro").hidden=!!$("search").value.trim()||mode!=="all";
- $("results").innerHTML=show.map((r,i)=>`
- <article class="card" data-name="${esc(r.name)}">
-   <div class="cardTop">
-    <div class="spriteBox">${r.sprite?`<img class="sprite" loading="lazy" src="${esc(r.sprite)}" alt="">`:`<span class="noSprite">?</span>`}</div>
-    <div class="mainInfo">
-      <div class="nameLine"><div style="min-width:0;flex:1"><div class="itemName">${esc(r.nameZh||r.name)}</div><div class="id">${r.nameZh?esc(r.name)+" · ":""}${r.kind}${r.id!==""?" · #"+esc(r.id):""}</div></div>
-      <button class="fav ${favs.has(r.name)?"on":""}" data-fav="${esc(r.name)}">${favs.has(r.name)?"★":"☆"}</button></div>
-      <div class="pickup">${esc(r.pickup)}</div>
-      <div class="badges">
-        <span class="badge ${recClass(r.rec)}">★${r.rec} · ${esc(r.verdict)}</span>
-        ${qBadge(r)}
-        ${r.type?`<span class="badge">${esc(r.typeZh||r.type)}</span>`:""}
-        ${poolBadges(r.pool)}
-      </div>
-    </div>
-   </div>
-   <div class="oneLine">${esc(r.effectZh||r.effect||"暂无效果描述")}</div>
-   ${r.advice?`<div class="advice"><strong>实战：</strong>${esc(r.advice)}</div>`:""}
-   <button class="more" data-open="${esc(r.name)}">看完整效果 / BD / 道具池</button>
- </article>`).join("");
- document.querySelectorAll("[data-fav]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
- document.querySelectorAll("[data-open]").forEach(b=>b.onclick=e=>{e.stopPropagation();openDetail(b.dataset.open)});
+function cnPoolText(pool) {
+  if (!pool) return "";
+  return pool.split(/[,;/|]+/).map(x => x.trim()).filter(Boolean).map(x => POOL_ZH[x] || x).join(", ");
 }
-function toggleFav(name){
- if(favs.has(name))favs.delete(name);else favs.add(name);
- localStorage.setItem("isaac_favs",JSON.stringify([...favs]));
- if(mode==="fav")apply();else render();
+function parseLuaArray(text, assignment) {
+  const safe = assignment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(safe + "\\s*=\\s*\\{([\\s\\S]*?)\\n\\}", "m");
+  const m = text.match(re); if (!m) return {};
+  const out = {};
+  const rowRe = /\{\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\}/g;
+  let r;
+  while ((r = rowRe.exec(m[1])) !== null) out[String(r[1])] = {name: r[2], desc: cleanCN(r[3])};
+  return out;
 }
-function openDetail(name){
- const r=rows.find(x=>x.name===name);if(!r)return;
- addRecent(name);
- $("sheetTitle").textContent=r.nameZh ? `${r.nameZh} · ${r.name}` : r.name;
- $("sheetBody").innerHTML=`
-   <div class="detailGrid">
-    <div class="detailCell"><label>实战评价</label><b>★${r.rec} · ${esc(r.verdict)}</b></div>
-    <div class="detailCell"><label>官方 Quality</label><b>${r.quality==null?"—":"Q"+r.quality}</b></div>
-    <div class="detailCell"><label>类别 / ID</label><b>${esc(r.kind)}${r.id!==""?" #"+esc(r.id):""}</b></div>
-    <div class="detailCell"><label>类型 / 充能</label><b>${esc(r.typeZh||r.type||"—")}${r.recharge?" · "+esc(r.recharge):""}</b></div>
-   </div>
-   <h3>核心效果</h3><p>${esc(r.effectZh||r.effect||"—")}</p>${r.effectZh?`<h3>英文原文</h3><p style="color:#9ea8b7;font-size:12px">${esc(r.effect||"—")}</p>`:""}
-   ${r.advice?`<h3>实战怎么用</h3><p>${esc(r.advice)}</p>`:""}
-   ${r.bd?`<h3>BD / Build 标签</h3><p>${esc(r.bd)}</p>`:""}
-   <h3>所属道具池</h3><div class="poolList">${poolBadges(r.pool,99)||"—"}</div>
-   <h3>拾取提示</h3><p>${esc(r.pickup||"—")}</p>
-   <div class="sourceNote">基础数据：Platinum God 衍生 Isaac Codex；中文名称/效果优先采用 External Item Descriptions 简体中文语言包；页面按标准 Repentance 使用。中文星级/拿取建议是实战辅助，不等同于官方 Quality。</div>`;
- $("detail").showModal();
+function parseLuaIndexed(text, tableName) {
+  const re = new RegExp("local\\s+" + tableName + "\\s*=\\s*\\{([\\s\\S]*?)\\n\\}", "m");
+  const m = text.match(re); if (!m) return {};
+  const out = {};
+  const rowRe = /\[\s*\d+\s*\]\s*=\s*\{\s*"([^"]*)"\s*,\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\}/g;
+  let r;
+  while ((r = rowRe.exec(m[1])) !== null) out[String(r[1])] = {name: r[2], desc: cleanCN(r[3])};
+  return out;
 }
-function addRecent(q){
- recent=[q,...recent.filter(x=>x!==q)].slice(0,10);
- localStorage.setItem("isaac_recent",JSON.stringify(recent));renderRecent();
+function parseChinesePacks(ab, rep) {
+  CN.collectibles = Object.assign({}, parseLuaArray(ab, "EID.descriptions[languageCode].collectibles"), parseLuaIndexed(rep, "repCollectibles"));
+  CN.trinkets = Object.assign({}, parseLuaArray(ab, "EID.descriptions[languageCode].trinkets"), parseLuaIndexed(rep, "repTrinkets"));
+  CN.cards = Object.assign({}, parseLuaArray(ab, "EID.descriptions[languageCode].cards"), parseLuaIndexed(rep, "repCards"));
+  CN.pills = Object.assign({}, parseLuaArray(ab, "EID.descriptions[languageCode].pills"), parseLuaIndexed(rep, "repPills"));
+  CN.pillsByName = {};
+  for (const v of Object.values(CN.pills)) {
+    if (v && v.name) CN.pillsByName[v.name] = v;
+  }
 }
-function renderRecent(){
- $("recentWrap").hidden=!recent.length;
- $("recent").innerHTML=recent.map(x=>`<button class="recentBtn">${esc(x)}</button>`).join("");
- [...$("recent").children].forEach((b,i)=>b.onclick=()=>{$("search").value=recent[i];mode="all";setChip("all");apply();});
+function cnEntry(kind, id, enName) {
+  const k = String(id ?? "");
+  if (kind === "Collectible") return CN.collectibles[k];
+  if (kind === "Trinket") return CN.trinkets[k];
+  if (kind === "Card" || kind === "Rune/Card") return CN.cards[k];
+  if (kind === "Pill") {
+    if (k && CN.pills[k]) return CN.pills[k];
+    const zhName = PILL_NAME_ZH[enName];
+    if (zhName) return CN.pillsByName[zhName] || {name: zhName, desc: ""};
+  }
+  return null;
 }
-function setChip(k){
- document.querySelectorAll(".chip").forEach(b=>b.classList.toggle("on",b.dataset.filter===k));
-}
-function setNav(k){
- document.querySelectorAll(".navBtn").forEach(b=>b.classList.toggle("on",b.dataset.nav===k));
-}
-async function loadData(){
- let obj=null, ab="", rep="";
- try{
-   const [res,abRes,repRes]=await Promise.all([fetch(DATA_URL),fetch(CN_AB_URL),fetch(CN_REP_URL)]);
-   if(!res.ok)throw new Error("主数据库");
-   obj=await res.json();
-   if(abRes.ok)ab=await abRes.text();
-   if(repRes.ok)rep=await repRes.text();
-   try{
-     localStorage.setItem("isaac_full_db",JSON.stringify(obj));
-     if(ab)localStorage.setItem("isaac_cn_ab",ab);
-     if(rep)localStorage.setItem("isaac_cn_rep",rep);
-   }catch(e){}
- }catch(e){
-   try{
-     obj=JSON.parse(localStorage.getItem("isaac_full_db")||"null");
-     ab=localStorage.getItem("isaac_cn_ab")||"";
-     rep=localStorage.getItem("isaac_cn_rep")||"";
-   }catch(_){}
- }
- if(!obj){
-   $("dbstate").textContent="数据库加载失败";
-   $("empty").hidden=false;$("empty").textContent="首次打开需要联网。请联网后刷新一次，之后会使用缓存。";
-   return;
- }
- if(ab||rep)parseChinesePacks(ab,rep);
- $("dbstate").textContent=(ab&&rep)?"中文库已载入":"主库已载入（部分中文可能缺失）";
- const expanded=expandPills(obj.items||[]);
- rows=expanded.map(rowFrom).filter(r=>r.name);
- apply();renderRecent();
-}
-$("search").addEventListener("input",()=>apply());
-$("search").addEventListener("keydown",e=>{if(e.key==="Enter"){apply(true);$("search").blur()}});
-$("clear").onclick=()=>{$("search").value="";apply()};
-document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{mode=b.dataset.filter;setChip(mode);setNav(mode==="angel"?"angel":mode==="devil"?"devil":"search");apply()});
-document.querySelectorAll(".navBtn").forEach(b=>b.onclick=()=>{
- const n=b.dataset.nav;setNav(n);
- if(n==="search"){mode="all";setChip("all");$("search").focus()}
- if(n==="angel"){mode="angel";setChip("angel")}
- if(n==="devil"){mode="devil";setChip("devil")}
- if(n==="fav"){mode="fav";document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"))}
- apply();
-});
-$("loadMore").onclick=()=>{viewLimit+=PAGE;render()};
-$("sheetClose").onclick=()=>$("detail").close();
-$("recentClear").onclick=()=>{recent=[];localStorage.removeItem("isaac_recent");renderRecent()};
-loadData();
-</script>
-</body>
-</html>
+
+const CURATED = {
+  "Sacred Heart":[5,"无脑必拿","天使房最强输出核心：2.3倍巨额伤害倍率 + 强追踪。","输出核心,追踪,天使"],
+  "Godhead":[5,"基本必拿","追踪 + 固定高伤光环，射速越高越恐怖。","输出核心,追踪,光环"],
+  "C Section":[5,"无脑必拿","发射追踪胎儿持续造成多段伤害，兼容妈刀/硫磺火等极多神级联动。","输出核心,追踪,神级联动"],
+  "Glitched Crown":[5,"神级运营","底座道具5选1高速循环，贴近底座按暂停看准前一帧拿取即可稳定选神装。","隐藏房,运营,Q4"],
+  "Rock Bottom":[5,"神级上限","所有属性锁定历史最高值不再下降（配合豆浆/大眼/红炖肉/恶魔卡直接起飞）。","隐藏房,属性锁定,上限核心"],
+  "R Key":[5,"通关机器","保留全身装备回到第一层重打，一局刷完两个终局Boss标记。","隐藏房,重置楼层,刷标记"],
+  "Death Certificate":[5,"全游戏最强","传送到全道具陈列层任选其一带走（拿道具前记得先搜刮该层房间的箱子与掉落）。","全道具任选,隐藏房"],
+  "Tech X":[5,"强烈推荐","蓄力发射穿透激光环，清图极安逸，弹速越低单次切割段数越多。","输出核心,穿透,激光环"],
+  "Magic Mushroom":[5,"基本必拿","全属性提升 + 1.5倍伤害倍率（注意与板球头/大眼的1.5倍区不重复叠加）。","全属性,伤害倍率"],
+  "Polyphemus":[5,"强烈推荐","巨额面板伤害 + 溢出伤害穿透，单发清小怪极爽。","高伤,准穿透"],
+  "Psy Fly":[5,"防弹神装","自动高速拦截并反弹几乎所有敌方弹幕，站撸弹幕Boss极稳。","跟班,防弹神装"],
+  "The D6":[5,"运营核心","6格充能重随当前房底座道具，天使/恶魔/隐藏房改命核心。","主动
