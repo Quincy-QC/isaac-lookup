@@ -89,7 +89,7 @@ main{max-width:900px;margin:auto;padding:12px}
   margin-top:10px;padding-top:10px;border-top:1px dashed #303744;
   font-size:12.5px;line-height:1.55;color:#dce3ec;
 }
-.bannerTitle{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;font-weight:700;font-size:14px;color:#fff}
+.bannerTitle{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;font-weight:700;font-size:14px;color:#fff;flex-wrap:wrap}
 .bannerRule{color:var(--muted);font-size:12px;margin-top:3px}
 
 .sectionTitle{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 8px}
@@ -146,7 +146,11 @@ main{max-width:900px;margin:auto;padding:12px}
 .advice strong{color:var(--green)}
 .warn strong{color:var(--red)}
 .loadMore{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:12px;margin:12px 0;font-weight:600}
-.empty{text-align:center;color:var(--muted);padding:48px 20px;font-size:14px;line-height:1.6}
+.empty{text-align:center;color:var(--muted);padding:44px 20px;font-size:14px;line-height:1.65}
+.retryBtn{
+  margin-top:12px;border:1px solid #4e78a3;background:#213245;color:#e3f0ff;
+  border-radius:10px;padding:8px 18px;font-size:13.5px;font-weight:600;
+}
 .count{font-variant-numeric:tabular-nums}
 
 .bottom{
@@ -166,6 +170,7 @@ dialog{
   border-radius:22px 22px 0 0;background:var(--card);color:var(--text);padding:0;
   box-shadow:0 -15px 60px rgba(0,0,0,.6);
 }
+dialog[open]{display:block;position:fixed;left:0;right:0;bottom:0;z-index:60;overflow-y:auto}
 dialog::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(2px)}
 .sheetHead{
   position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;
@@ -184,7 +189,6 @@ dialog::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(2px)}
 .sheetBody p{margin:0;line-height:1.65;color:#eef1f5;font-size:14px}
 .poolList{display:flex;flex-wrap:wrap;gap:5px}
 
-/* 详情页套装关联卡片 */
 .setCard{
   background:linear-gradient(145deg,#1d1b29,#181b22);border:1px solid #3c3554;
   border-radius:14px;padding:12px;margin-bottom:10px;
@@ -200,7 +204,7 @@ dialog::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(2px)}
 .pickToggleBtn.on{background:#1b422a;border-color:#3b7a52;color:#bff4cb}
 .setEffect{margin-top:8px;font-size:13px;color:#e7ecf3;line-height:1.5}
 .setRule{margin-top:4px;font-size:12px;color:#9ea8b7;line-height:1.45}
-.setSibLabel{margin:10px 0 6px;font-size:11.5px;color:#b4bfd0;display:flex;justify-content:space-between;align-items:center}
+.setSibLabel{margin:10px 0 6px;font-size:11.5px;color:#b4bfd0;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .jumpSetBtn{border:0;background:transparent;color:var(--blue);font-size:11.5px;padding:0}
 .sibGrid{display:flex;flex-wrap:wrap;gap:6px}
 .sibItem{
@@ -230,7 +234,7 @@ dialog::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(2px)}
     <div class="brand">🎲 以撒随手查</div>
     <div class="topRight">
       <button id="runResetTop" class="runResetTop" hidden>重置本局 (0)</button>
-      <div id="dbstate" class="dbstate">加载数据库…</div>
+      <div id="dbstate" class="dbstate">连接数据源…</div>
     </div>
   </div>
   <div class="searchWrap">
@@ -257,8 +261,8 @@ dialog::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(2px)}
 
 <main>
   <div id="homeIntro" class="hero">
-    <h2>底座不认识？按「长相 / 名字 / 套装」1 秒速查</h2>
-    <p>支持直接搜外观词（如「红针」「白三角」「哭脸石头」「倒十字」）、编号（<code>#118</code>）及黑话。点开物品详情可直接查看**所属套装与全套关联物品**，还能顺手标记本局凑套进度。</p>
+    <h2>底座不认识？按「长相 / 名字 / 套装」速查</h2>
+    <p>支持直接搜外观词（如「红针」「白三角」「哭脸石头」「倒十字」）、编号（<code>#118</code>）及黑话。点开物品详情可直接查看<strong>所属套装与全套关联物品</strong>，还能顺手标记本局凑套进度。</p>
     <div class="quickLookRow" id="heroQuickLook">
       <button class="quickLookBtn" data-qlook="syringe">💉 认针管</button>
       <button class="quickLookBtn" data-qlook="mushroom">🍄 认蘑菇</button>
@@ -313,31 +317,58 @@ dialog::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(2px)}
 </dialog>
 
 <script>
-// 多源 CDN：优先国内直连快的 jsDelivr，异常自动切换至 Fastly 节点及 GitHub Raw
-const CDN_HOSTS = [
+// ==================== 安全存储封装（防止 Safari 无痕模式或内置浏览器抛错崩溃） ====================
+function lsGet(k) {
+  try { return window.localStorage ? localStorage.getItem(k) : null; } catch (_) { return null; }
+}
+function lsSet(k, v) {
+  try { if (window.localStorage) localStorage.setItem(k, v); } catch (_) {}
+}
+function lsDel(k) {
+  try { if (window.localStorage) localStorage.removeItem(k); } catch (_) {}
+}
+function lsJson(k, fallback) {
+  const raw = lsGet(k);
+  if (!raw) return fallback;
+  try { return JSON.parse(raw) ?? fallback; } catch (_) { return fallback; }
+}
+
+// ==================== 同源优先 + 多镜像并发竞速配置 ====================
+const MIRROR_HOSTS = [
+  "https://testingcf.jsdelivr.net/gh/ceressa/isaac-codex@main/",
+  "https://gcore.jsdelivr.net/gh/ceressa/isaac-codex@main/",
   "https://cdn.jsdelivr.net/gh/ceressa/isaac-codex@main/",
   "https://fastly.jsdelivr.net/gh/ceressa/isaac-codex@main/",
   "https://raw.githubusercontent.com/ceressa/isaac-codex/main/"
 ];
-const DATA_URLS = CDN_HOSTS.map(h => h + "assets/data/items.json");
-const CN_AB_URLS = [
+
+// 动态图片源队列：若检测到同源 ./assets/ 已部署则排第一；若未部署则将最快连通的 CDN 排第一，避免无效 404
+let activeImgHosts = ["./", ...MIRROR_HOSTS];
+
+const CN_AB_MIRRORS = [
+  "https://testingcf.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/ab%2B/zh_cn.lua",
+  "https://gcore.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/ab%2B/zh_cn.lua",
   "https://cdn.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/ab%2B/zh_cn.lua",
   "https://fastly.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/ab%2B/zh_cn.lua",
   "https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/master/descriptions/ab%2B/zh_cn.lua"
 ];
-const CN_REP_URLS = [
+
+const CN_REP_MIRRORS = [
+  "https://testingcf.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/rep/zh_cn.lua",
+  "https://gcore.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/rep/zh_cn.lua",
   "https://cdn.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/rep/zh_cn.lua",
   "https://fastly.jsdelivr.net/gh/wofsauge/External-Item-Descriptions@master/descriptions/rep/zh_cn.lua",
   "https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/master/descriptions/rep/zh_cn.lua"
 ];
+
 const PAGE = 30;
 
 window.handleImgErr = function(img) {
   const idx = (parseInt(img.dataset.idx || "0", 10)) + 1;
   const path = img.dataset.path;
-  if (path && idx < CDN_HOSTS.length) {
-    img.dataset.idx = idx;
-    img.src = CDN_HOSTS[idx] + path;
+  if (path && idx < activeImgHosts.length) {
+    img.dataset.idx = String(idx);
+    img.src = activeImgHosts[idx] + path;
   } else {
     const span = document.createElement("span");
     span.className = "noSprite";
@@ -349,10 +380,10 @@ window.handleImgErr = function(img) {
 function renderSpriteHtml(cleanPath) {
   if (!cleanPath) return `<span class="noSprite">?</span>`;
   const safePath = esc(cleanPath);
-  return `<img class="sprite" loading="lazy" referrerpolicy="no-referrer" src="${esc(CDN_HOSTS[0] + cleanPath)}" data-path="${safePath}" data-idx="0" alt="" onerror="handleImgErr(this)">`;
+  return `<img class="sprite" loading="lazy" referrerpolicy="no-referrer" src="${esc(activeImgHosts[0] + cleanPath)}" data-path="${safePath}" data-idx="0" alt="" onerror="handleImgErr(this)">`;
 }
 
-// ==================== 14 大官方套装权威定义（Repentance 基准） ====================
+// ==================== 14 大官方套装定义（Repentance 基准） ====================
 const TRANSFORMATIONS = [
   {
     id: "guppy", icon: "🐱", name: "猫套", en: "Guppy",
@@ -362,7 +393,7 @@ const TRANSFORMATIONS = [
   },
   {
     id: "bookworm", icon: "📚", name: "书套", en: "Bookworm",
-    effect: "每次射击有 25% 概率额外并排发射一颗眼泪（兼容硫磺火、科技X等绝大多数主武器）。",
+    effect: "每次射击有 25% 概率额外并排发射一颗眼泪（兼容硫磺火、科技X等多数主武器）。",
     rule: "摸过3本不同的书即永久成型！所有主动书籍只需拿起来举过头顶即可换回原主动（进图书馆基本白送）。",
     items: ["The Bible","The Book of Belial","The Necronomicon","Book of Shadows","Anarchist Cookbook","Book of Revelations","The Book of Sin","Monster Manual","Telepathy For Dummies","Book of Secrets","How to Jump","Satanic Bible","Book of the Dead","Book of Virtues","Lemegeton"]
   },
@@ -381,31 +412,31 @@ const TRANSFORMATIONS = [
   {
     id: "spun", icon: "💉", name: "针套", en: "Spun",
     effect: "+2 基础面板伤害 + 0.15 移速，并在成型瞬间免费掉落一颗随机药丸。",
-    rule: "集齐3根注射器成型。Boss池、宝物房及金箱/乞丐给得很多，凑齐后伤害提升极其明显。",
+    rule: "集齐3根注射器成型。Boss池、宝物房及金箱/乞丐给得很多，凑齐后伤害提升非常明显。",
     items: ["The Virus","Roid Rage","Growth Hormones","Speed Ball","Experimental Treatment","Synthoil","Adrenaline","Euthanasia"]
   },
   {
     id: "funguy", icon: "🍄", name: "蘑菇套", en: "Fun Guy",
     effect: "+1 红心容器（并回满该格红心）。",
-    rule: "集齐3个蘑菇成型。洞穴层炸地图上的紫蘑菇有概率直接爆出小蘑菇、奇异蘑菇或蓝盖菇。",
+    rule: "集齐3个蘑菇成型。洞穴层炸地图上的紫蘑菇有概率爆出小蘑菇、奇异蘑菇或蓝盖菇。",
     items: ["1up!","Magic Mushroom","Mini Mush","Odd Mushroom","Odd Mushroom (Thin)","Odd Mushroom (Large)","Blue Cap","God's Flesh","Mucormycosis","Wavy Cap"]
   },
   {
     id: "conjoined", icon: "👶", name: "连体套", en: "Conjoined",
     effect: "额外向左右斜前方发射两道眼泪（变三发散射；仅微降 0.3 伤害与少量射速，总弹幕量质变）。",
-    rule: "集齐3个跟班宝宝成型。只要手里有追踪（圣心/神性/脑虫/弯勺）或贴脸流派，凑齐就是三倍快乐！",
+    rule: "集齐3个跟班宝宝成型。只要手里有追踪（圣心/神性/脑虫/弯勺）或贴脸流派，凑齐输出直接起飞。",
     items: ["Brother Bobby","Sister Maggy","Little Steven","Harlequin Baby","Rotten Baby","Headless Baby","Mongo Baby","King Baby","Acid Baby","Buddy in a Box","Freezer Baby","Quints","Cube Baby"]
   },
   {
     id: "beelzebub", icon: "🪰", name: "苍蝇套", en: "Beelzebub",
-    effect: "永久飞行 + 房间内绝大多数普通敌对苍蝇直接变成友方或转化为蓝苍蝇。",
-    rule: "集齐3件苍蝇系道具成型（游乐场赌博机玩三苍蝇给的头奖「粪臭素 Skatole」也算1件！）。",
+    effect: "永久飞行 + 房间内多数普通敌对苍蝇直接变成友方或转化为蓝苍蝇。",
+    rule: "集齐3件苍蝇系道具成型（游乐场赌博机玩三苍蝇给的头奖「粪臭素 Skatole」也算1件）。",
     items: ["Skatole","Halo of Flies","Distant Admiration","Forever Alone","Infestation","The Mulligan","Hive Mind","Smart Fly","BBF","Best Bud","Big Fan","Friend Zone","Lost Fly","Obsessed Fan","Papa Fly","Jar of Flies","Angry Fly","Psy Fly","Bot Fly","Fruity Plum","Swarm","Plum Flute"]
   },
   {
     id: "yesmother", icon: "👠", name: "妈套", en: "Yes Mother?",
     effect: "角色身后拖着一把高伤妈妈菜刀，对追尾或贴身的敌人造成持续近战切割伤害。",
-    rule: "集齐3件「妈妈的…」系列道具成型。妈妈内衣、卫生巾、药瓶、手镯等主动摸一下放下即算1件！",
+    rule: "集齐3件「妈妈的…」系列道具成型。妈妈内衣、卫生巾、药瓶、手镯等主动摸一下放下即算1件。",
     items: ["Mom's Underwear","Mom's Heels","Mom's Lipstick","Mom's Bra","Mom's Pad","Mom's Bottle of Pills","Mom's Contacts","Mom's Knife","Mom's Purse","Mom's Coin Purse","Mom's Wig","Mom's Eyeshadow","Mom's Key","Mom's Perfume","Mom's Pearls","Mom's Razor","Mom's Shovel","Mom's Bracelet","Mom's Ring"]
   },
   {
@@ -428,7 +459,7 @@ const TRANSFORMATIONS = [
   },
   {
     id: "stompy", icon: "🦶", name: "巨大人套", en: "Stompy",
-    effect: "体型变大，走过即可直接踩碎全图石头、蘑菇和骷髅罐（省下无数炸弹！受伤还会触发震地）。",
+    effect: "体型变大，走过即可直接踩碎全图石头、蘑菇和骷髅罐（省下大量炸弹，受伤还会触发震地）。",
     rule: "累计获得3次体型变大即成型！除了拿以下道具，吃下「变大药丸 One makes you larger」每次也算1点进度。",
     items: ["Magic Mushroom","Odd Mushroom (Large)","Leo","Thunder Thighs","One makes you larger"]
   },
@@ -456,9 +487,7 @@ const VISUAL_GROUPS = [
   {id: "relic", label: "👑 皇冠/头骨/奇石"}
 ];
 
-// [外观分组ID, 外观详细特征描述（供搜索与卡片提示）]
 const VISUAL_INFO = {
-  // 针管家族
   "The Virus": ["syringe", "鲜红色液体注射器 / 红针管"],
   "Roid Rage": ["syringe", "亮绿色液体注射器 / 绿针管"],
   "Growth Hormones": ["syringe", "粉紫色液体注射器 / 紫针管"],
@@ -467,7 +496,6 @@ const VISUAL_INFO = {
   "Synthoil": ["syringe", "深褐黑色机油注射器 / 黑褐针管"],
   "Adrenaline": ["syringe", "橙红色肾上腺素注射器 / 橙红针管"],
   "Euthanasia": ["syringe", "纯黑管身安乐死注射器 / 纯黑针管"],
-  // 蘑菇家族
   "Magic Mushroom": ["mushroom", "红底白点大蘑菇（超级玛丽红蘑菇）"],
   "1up!": ["mushroom", "绿底白点蘑菇（加命绿蘑菇）"],
   "Mini Mush": ["mushroom", "矮小棕顶白杆小蘑菇"],
@@ -477,7 +505,6 @@ const VISUAL_INFO = {
   "God's Flesh": ["mushroom", "灰白苍白带红斑烂蘑菇 / 白蘑菇"],
   "Wavy Cap": ["mushroom", "棕褐色波浪边缘细杆小蘑菇"],
   "Mucormycosis": ["mushroom", "灰白色毛茸茸霉菌孢子团"],
-  // 书本家族
   "The Bible": ["book", "棕色封皮印有金色十字架的书 / 棕书"],
   "The Book of Belial": ["book", "暗红封皮印有倒五角星的书 / 恶魔红书"],
   "The Necronomicon": ["book", "灰褐人皮骷髅脸封面的书 / 骷髅书"],
@@ -493,7 +520,6 @@ const VISUAL_INFO = {
   "Book of the Dead": ["book", "纯白骸骨肋骨镶嵌封皮的书 / 白骨书"],
   "Book of Virtues": ["book", "宝蓝色镶金边带洁白羽翼图案的书"],
   "Lemegeton": ["book", "深红紫边印有金色所罗门法阵的书"],
-  // 骰子家族
   "The D6": ["dice", "经典红色六面方骰子 / 红骰子"],
   "Eternal D6": ["dice", "纯白发光六面方骰子 / 白D6"],
   "Spindown Dice": ["dice", "紫红色带数字刻度的二十面骰子 / 滚轮骰"],
@@ -507,7 +533,6 @@ const VISUAL_INFO = {
   "D7": ["dice", "深灰蓝色不规则七面骰子"],
   "D Infinity": ["dice", "粉紫色发光横向8字无限符号骰子 / 粉骰子"],
   "Dice Shard": ["dice", "摔碎的一半红色六面骰子残片"],
-  // 十字架 / 三角 / 宗教与星象符号
   "Godhead": ["symbol", "发光白三角内嵌眼睛与金色光环 / 白三角"],
   "The Mind": ["symbol", "橙红色发光倒三角内嵌大脑图案 / 红三角"],
   "The Body": ["symbol", "金黄色发光三角内嵌躯干图案 / 黄三角"],
@@ -531,7 +556,6 @@ const VISUAL_INFO = {
   "Terra": ["symbol", "冰蓝色圆圈内嵌十字架地球符号 / 星象蓝圆十字"],
   "Luna": ["symbol", "冰蓝色弯月新月符号"],
   "Sol": ["symbol", "冰蓝色圆圈中心一点太阳符号"],
-  // 眼睛与眼镜
   "Polyphemus": ["eye", "巨大单颗白色圆眼球（蓝瞳孔）/ 大眼珠"],
   "The Inner Eye": ["eye", "品字形排列的三颗小眼球 / 三颗眼"],
   "Mutant Spider": ["eye", "两排四颗白色小眼球 / 四颗眼"],
@@ -546,7 +570,6 @@ const VISUAL_INFO = {
   "Eye of the Occult": ["eye", "亮紫红色三角边框邪能竖瞳眼 / 紫三角眼"],
   "Ocular Rift": ["eye", "紫黑星云裂隙漩涡状眼睛"],
   "Guppy's Eye": ["eye", "黄绿色带黑竖瞳的猫眼珠 / 黄绿猫眼"],
-  // 心形家族
   "Sacred Heart": ["heart", "头顶火焰缠绕荆棘的发光红白圣心"],
   "Immaculate Heart": ["heart", "环绕白玫瑰花插着短剑的粉红圣心"],
   "Yum Heart": ["heart", "右上角被咬掉一口的鲜红爱心"],
@@ -556,18 +579,15 @@ const VISUAL_INFO = {
   "Candy Heart": ["heart", "粉黄蓝多颗彩色糖果小爱心"],
   "Heartbreak": ["heart", "从中间裂开锯齿缝的破碎红心"],
   "Empty Heart": ["heart", "内部漆黑掏空的暗红边框空心"],
-  // 蜡烛与火焰
   "Red Candle": ["candle", "燃烧着火苗的红色蜡烛 / 红蜡烛"],
   "The Candle": ["candle", "燃烧着幽蓝火焰的蓝色蜡烛 / 蓝蜡烛"],
   "Black Candle": ["candle", "燃烧着紫白色火苗的纯黑蜡烛 / 黑蜡烛"],
   "Paschal Candle": ["candle", "印有金色十字架的粗大白蜡烛 / 白蜡烛"],
-  // 电池与电线
   "The Battery": ["battery", "黑绿相间圆柱形五号干电池 / 绿黑电池"],
   "9 Volt": ["battery", "蓝色外壳红顶双触点方形9V电池 / 蓝方电池"],
   "Car Battery": ["battery", "黑壳红盖带正负桩头的方形汽车电瓶"],
   "4.5 Volt": ["battery", "金橙色与黑色相间的圆柱电池 / 橙黑电池"],
   "Jumper Cables": ["battery", "一红一黑两根带金属夹子的电瓶搭火线"],
-  // 皇冠 / 头骨 / 奇石
   "Glitched Crown": ["relic", "闪烁红蓝绿故障像素噪点的金皇冠 / 乱码皇冠"],
   "Crown of Light": ["relic", "淡蓝灰白色菱形水晶皇冠 / 蓝白皇冠"],
   "Dark Prince's Crown": ["relic", "漆黑镶嵌红宝石的尖刺恶魔皇冠 / 黑皇冠"],
@@ -599,13 +619,11 @@ const ALIASES = {
   "the beble":"The Bible","moms bar":"Mom's Bra","mom bar":"Mom's Bra",
   "perfect poop":"Petrified Poop","the scoopy":"The Scooper","a mission page":"A Missing Page",
   "cycle of protection":"Circle of Protection","pink eye":"Pinky Eye",
-  // 套装搜索直达词
   "猫套":"guppy","嗝屁猫":"guppy","书套":"bookworm","书虫套":"bookworm",
   "天使套":"seraphim","炽天使":"seraphim","恶魔套":"leviathan","利维坦":"leviathan",
   "针套":"spun","注射器套":"spun","蘑菇套":"funguy","连体套":"conjoined","宝宝套":"conjoined",
   "苍蝇套":"beelzebub","别西卜":"beelzebub","妈套":"yesmother","蜘蛛套":"spiderbaby",
   "屎套":"ohcrap","大便套":"ohcrap","鲍勃套":"bob","巨大人套":"stompy","踩踏套":"stompy","超级乞丐":"superbum",
-  // 常见词条
   "飞行":"flight flying","魂心":"soul heart","黑心":"black heart","红心":"red heart",
   "骨心":"bone heart","碎心":"broken heart","腐心":"rotten heart",
   "追踪":"homing","穿透":"piercing","射速":"tears fire rate","伤害":"damage",
@@ -683,6 +701,7 @@ function cnPoolText(pool) {
   return pool.split(/[,;/|]+/).map(x => x.trim()).filter(Boolean).map(x => POOL_ZH[x] || x).join(", ");
 }
 function parseLuaArray(text, assignment) {
+  if (!text) return {};
   const safe = assignment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(safe + "\\s*=\\s*\\{([\\s\\S]*?)\\n\\}", "m");
   const m = text.match(re); if (!m) return {};
@@ -693,6 +712,7 @@ function parseLuaArray(text, assignment) {
   return out;
 }
 function parseLuaIndexed(text, tableName) {
+  if (!text) return {};
   const re = new RegExp("local\\s+" + tableName + "\\s*=\\s*\\{([\\s\\S]*?)\\n\\}", "m");
   const m = text.match(re); if (!m) return {};
   const out = {};
@@ -735,5 +755,793 @@ const CURATED = {
   "Tech X":[5,"强烈推荐","蓄力发射穿透激光环，清图极安逸，弹速越低单次切割段数越多。","输出核心,穿透,激光环"],
   "Magic Mushroom":[5,"基本必拿","全属性提升 + 1.5倍伤害倍率（注意与板球头/大眼的1.5倍区不重复叠加）。","全属性,伤害倍率"],
   "Polyphemus":[5,"强烈推荐","巨额面板伤害 + 溢出伤害穿透，单发清小怪极爽。","高伤,准穿透"],
-  "Psy Fly":[5,"防弹神装","自动高速拦截并反弹几乎所有敌方弹幕，站撸弹幕Boss极稳。","跟班,防弹神装"],
-  "The D6":[5,"运营核心","6格充能重随当前房底座道具，天使/恶魔/隐藏房改命核心。","主动
+  "Psy Fly":[5,"防弹神装","自动高速拦截并反弹多数敌方弹幕，站撸弹幕Boss极稳。","跟班,防弹神装"],
+  "The D6":[5,"运营核心","6格充能重随当前房底座道具，天使/恶魔/隐藏房改命核心。","主动,重随,运营"],
+  "Spindown Dice":[5,"运营核心","让底座道具按内部编号-1（如牙签#157滚成神性#156，血袋#119滚成硫磺火#118）。","主动,重随,控ID"],
+  "Uranus":[5,"星象首选","冰冻眼泪，冰杀怪物不触发亡语自爆与分裂，还能踢冰块清场。","星象房,冻结,控场"],
+  "Terra":[5,"星象强力","岩石泪带击退与随机伤害倍率，还能直接打穿石头和隐藏房墙壁省炸弹。","星象房,破墙,增伤"],
+  "Holy Mantle":[5,"基本必拿","每房第一次伤害免费抵消，保恶魔/天使房概率与无伤容错神装。","生存,护盾"],
+  "The Wafer":[5,"基本必拿","子宫层及以后所有一格伤强制降为半颗心，后期生存神装（踩献祭房也只掉半血）。","生存,减伤"],
+  "Revelation":[5,"基本必拿","永久飞行 + 2魂心 + 不覆盖原眼泪的蓄力圣光束。","飞行,额外输出"],
+  "Holy Grail":[5,"通常直接拿","+1 红心容器 + 永久飞行，地形搜刮与躲怪收益很高。","生存,飞行"],
+  "Crown of Light":[5,"强烈推荐","满红心且本房未受伤时享双倍伤害；受伤害本房暂时失效。","条件双倍伤"],
+  "Sacred Orb":[5,"越早越强","直接过滤所有Q0/Q1和部分Q2低质量道具，越早拿整局道具质量越离谱。","运营,道具质量"],
+  "The Stairway":[5,"越早越强","每层起始房生成通往专属天使商店的梯子（离开起始房即消失，进层记得先买）。","运营,天使"],
+  "Eucharist":[5,"路线核心","每层Boss战后稳定开启天使房，无需担心红心受伤掉率。","路线,天使"],
+  "Book of Revelations":[5,"强烈推荐","6格充能产1魂心；注意使用过该书的楼层Boss高概率变成天启四骑士（掉肉块/绷带球）。","主动,魂心,四骑士提示"],
+  "Brimstone":[5,"输出核心","蓄力无限距离穿透血激光；伤害极高，但会改变攻击形态。","输出核心,泪型"],
+  "Mom's Knife":[5,"输出核心","单挑Boss伤害天花板；但会覆盖部分花哨眼泪特效且需要适应蓄力距离。","输出核心,近战"],
+  "Spirit Sword":[4,"强但废手","近战连砍与蓄力旋风斩输出很高，但需高频连按攻击键且覆盖多数远程泪型。","近战,高伤"],
+  "Twisted Pair":[5,"强烈推荐","贴身两个小恶魔同步发射眼泪，很好地继承角色泪型与特效。","跟班,输出"],
+  "Incubus":[5,"强烈推荐","复制角色射击体系（忏悔版约75%伤害），成型Build近似翻倍输出。","跟班,复制输出"],
+  "The Pact":[5,"基本直接拿","+0.5伤害 +0.7射速 +2魂心，恶魔房极稳交易。","输出,生存"],
+  "Satanic Bible":[5,"强力主动","产1黑心；注意打Boss前使用会把本层Boss奖励变成需要花心购买的恶魔交易底座！","主动,黑心,改Boss池"],
+  "Death's Touch":[5,"强烈推荐","+1.5伤害 + 宽判定穿透死神镰刀泪。","输出,穿透"],
+  "Abaddon":[5,"强但看血量","清空红心容器换6颗黑心 +1.5伤害 +恐惧泪（表蓝人/表骨哥等特殊血条角色慎拿防暴毙）。","输出,黑心,注意角色"],
+  "Eye of Belial":[5,"强烈推荐","穿透敌人后伤害翻倍并获得强追踪折返二次打击。","穿透,追踪"],
+  "Succubus":[5,"强烈推荐","游走黑圈造成光环伤，角色站在黑圈内享1.5倍伤害加成。","跟班,增伤"],
+  "Ocular Rift":[5,"强烈推荐","概率打出紫裂隙吸怪吸弹幕，控场防弹一体。","控场,防弹"],
+  "Eye of the Occult":[5,"强烈推荐","+1伤害 + 全程精确制导控制落点（配合硫磺火/圣光柱极强）。","输出,操控"],
+  "Car Battery":[5,"强主动必拿","主动效果单次双触发；配产心书极赚（配D6会连滚两次注意）。","主动流,双触发"],
+  "9 Volt":[5,"强主动优先","使用主动后立即返还1格充能，1格充能主动直接变无限放。","主动流,充能"],
+  "The Battery":[4,"强主动好用","充能上限翻倍，可存两发主动进Boss房连放。","主动流,储能"],
+  "Sulfur":[5,"强烈推荐","3格充能当前房获硫磺火，同一房间内触发两次直接进化为永久硫磺火。","主动,输出"],
+  "Guppy's Paw":[5,"强生存/猫套","无冷却将1红心容器转为3魂心，残血救命 + 猫套核心组件（摸一下也算猫套）。","Guppy,魂心"],
+  "The Left Hand":[4,"看路线","把金箱替换为红箱，前期凑猫套强；进宝箱层（The Chest）前务必丢掉否则箱子不出道具！","Guppy,红箱,宝箱层警告"],
+  "Myosotis":[4,"推荐","本层没捡的最多4个掉落物自动搬运到下一层起始房。","资源运营"],
+  "Flat File":[4,"推荐","全图地刺与刺箱失效，诅咒房白进白出；需要踩献祭房地刺时记得先丢地上。","探索,生存"],
+  "Broken Magnet":[2,"一般不换","只直线吸引金币，纯省腿脚。","便利"],
+  "Brain Worm":[5,"顶级饰品","眼泪擦过敌人时自动90度直角拐弯追击，命中率质变。","饰品,追踪"],
+  "Curved Horn":[5,"顶级饰品","简单粗暴 +2 面板基础伤害，前中期统治力极强。","饰品,高伤"],
+  "Kid's Drawing":[4,"凑猫套神器","佩戴在身上时直接算作 1 件猫套（Guppy）组件！差一件变猫时必留。","饰品,猫套组件"],
+  "Circle of Protection":[4,"推荐","贴身白光环伤敌并有概率反弹敌方弹幕。","天使,防弹"],
+  "Mitre":[4,"前中期推荐","普通红心掉落约33%概率直接升级为魂心。","天使,魂心"],
+  "Seraphim":[4,"推荐","发射高伤追踪神圣眼泪的强力跟班。","天使,跟班"],
+  "Scapular":[4,"推荐","受伤降至最后半颗心时自动获1魂心（每房限一次），可反复进出房间刷献祭/乞丐。","生存,刷资源"],
+  "Mr. ME!":[4,"万能工具","4格充能可远程偷商店货物/恶魔交易、免费开隐藏房和Mega撒旦大金门。","主动,白嫖,探索"],
+  "We Need to Go Deeper!":[3,"看目标","挖地道跳层（挖地板上有小石子/草纹的格子必出地道宝库）；别误跳拍立得关键层。","主动,跳层"],
+  "Mom's Bra":[2,"摸一下凑套","全房短暂石化控制；强度一般，但拿起来摸一下能混 1 点「妈套」进度！","主动,凑妈套"],
+  "The Bible":[3,"摸一下双套","当前房飞行+秒杀妈腿/妈心（对撒旦用会秒杀自己！）；摸一下同时计入书套+天使套！","主动,双套装组件"],
+  "Petrified Poop":[4,"前期必戴","打大便掉率大幅提升，前两层就能滚起几十金币与魂心。","饰品,资源"],
+  "Dice Shard":[5,"神级消耗品","在当前房同时触发一次D6+D20，留到天使/恶魔/隐藏房刷底座极赚。","重随,消耗品"],
+  "Ipecac":[3,"高伤易自残","抛物线剧毒爆炸泪，+40巨额爆炸伤且无限炸墙，但贴脸怪极易炸死自己！","高风险,爆炸,鲍勃套"],
+  "Soy Milk":[3,"极看联动","射速暴涨5.5倍但伤害跌至20%；单拿刮痧，配岩石底/硫磺火/穿透粘液直接封神。","高风险,联动核心"],
+  "Cursed Eye":[1,"新手避雷","蓄力五连发，但蓄力途中受伤会被强制传送出Boss房重打！（有黑蜡烛可消除副作用）","高风险,防暴毙警告"],
+  "Curse of the Tower":[1,"新手避雷","每次受伤全房掉6颗炸弹，没有爆炸免疫很容易连环炸飞自己。","高风险,防暴毙警告"],
+  "Mom's Toenail":[1,"通常别捡","每分钟随机踩下一只判定算敌人的妈脚，极易误伤自己。","高风险,防暴毙警告"],
+  "Dataminer":[1,"整活玩具","使用后贴图翻转并随机增减属性，实战负收益居多。","随机,高风险"],
+  "TMTrainer":[1,"整活专用","把后续所有道具变成随机拼接代码的乱码道具，正经打标记千万别碰！","高风险,整活警告"]
+};
+
+let rows = [], rowByUid = new Map(), setItemsMap = new Map(), filtered = [];
+let mode = "all", activeSetId = "all", activeVisId = "all", viewLimit = PAGE;
+let favs = new Set(lsJson("isaac_favs", []));
+let recent = lsJson("isaac_recent", []);
+let runPicked = new Set(lsJson("isaac_run_picked", []));
+
+const $ = id => document.getElementById(id);
+function norm(s) {
+  return String(s || "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ").trim();
+}
+function kindOf(x) {
+  if (x.id_kind === "ItemID") return "Collectible";
+  if (x.id_kind === "TrinketID") return "Trinket";
+  if (x.id_kind === "CardID") {
+    const s = (x.name + " " + (x.section || "") + " " + (x.tags || []).join(" ")).toLowerCase();
+    return /rune|soul of|rune shard/.test(s) ? "Rune/Card" : "Card";
+  }
+  if (x.category === "pill") return "Pill";
+  return x.section || "Other";
+}
+function meta(x, k) { return x.metadata?.[k] || ""; }
+function pools(x) { return meta(x, "Item Pool") || meta(x, "Item Pools") || ""; }
+function cleanSpritePath(x) { return x.sprite ? String(x.sprite).replace(/^\/+/, "") : ""; }
+
+function expandPills(items) {
+  const group = new Set(["Rebirth Pills A - L", "Rebirth Pills P - Z", "Afterbirth Pills", "Afterbirth+ Pills", "Repentance Pills"]);
+  const out = [], pills = [];
+  for (const x of items) {
+    if (group.has(x.name)) {
+      for (const line of (x.description || [])) {
+        const i = line.indexOf(" - ");
+        if (i > 0) {
+          pills.push({
+            name: line.slice(0, i).trim(),
+            description: [line.slice(i + 3).trim()],
+            category: "pill", section: "Pills", id_kind: "Pill",
+            id_number: "", quality: null, metadata: {Type: "Pill"}, tags: ["pill"]
+          });
+        }
+      }
+    } else out.push(x);
+  }
+  return out.concat(pills);
+}
+
+const ITEM_TO_SETS = (() => {
+  const m = new Map();
+  for (const s of TRANSFORMATIONS) {
+    for (const itemName of s.items) {
+      const k = norm(itemName);
+      if (!m.has(k)) m.set(k, new Set());
+      m.get(k).add(s.id);
+    }
+  }
+  return m;
+})();
+
+const DESC_SET_MAP = {
+  "guppy":"guppy","beelzebub":"beelzebub","seraphim":"seraphim","leviathan":"leviathan",
+  "bookworm":"bookworm","spun":"spun","fun guy":"funguy","conjoined":"conjoined",
+  "yes mother":"yesmother","yes mother?":"yesmother","oh crap":"ohcrap","bob":"bob",
+  "spider baby":"spiderbaby","stompy":"stompy","super bum":"superbum"
+};
+
+function detectSets(x, kind, id) {
+  if (kind === "Card" || kind === "Rune/Card") return [];
+  if (kind === "Trinket" && !["Kid's Drawing", "Bob's Bladder"].includes(x.name)) return [];
+  if (kind === "Pill" && x.name !== "One makes you larger") return [];
+  if (x.name === "Odd Mushroom") {
+    return String(id) === "121" ? ["funguy", "stompy"] : ["funguy"];
+  }
+  const found = new Set();
+  const byName = ITEM_TO_SETS.get(norm(x.name));
+  if (byName) byName.forEach(s => found.add(s));
+  const descText = (x.description || []).join(" ");
+  const re = /Counts towards the ([A-Za-z ?]+?) transformation/gi;
+  let m;
+  while ((m = re.exec(descText)) !== null) {
+    const key = m[1].trim().toLowerCase();
+    if (DESC_SET_MAP[key]) found.add(DESC_SET_MAP[key]);
+  }
+  return [...found];
+}
+
+function detectVisual(x, kind, id) {
+  if (x.name === "Odd Mushroom") {
+    return String(id) === "121"
+      ? VISUAL_INFO["Odd Mushroom (Large)"]
+      : VISUAL_INFO["Odd Mushroom (Thin)"];
+  }
+  if (x.name === "Cancer") {
+    return kind === "Trinket"
+      ? [null, "长着两只钳子的粉红色小螃蟹 / 癌症饰品"]
+      : ["symbol", "淡蓝色横置69巨蟹座星象符号"];
+  }
+  return VISUAL_INFO[x.name] || [null, ""];
+}
+
+function genericRec(r) {
+  if (r.kind !== "Collectible") return [3, "看效果/Build", ""];
+  const q = r.quality;
+  if (q === 4) return [5, "通常必拿", "Q4顶级品质道具，注意是否与当前攻击形态冲突即可。"];
+  if (q === 3) return [4, "通常值得拿", "Q3整体强度在线，结合当前血量与流派判断。"];
+  if (q === 2) return [3, "看Build拿", "Q2多为常规属性提升或特定体系/套装联动件。"];
+  if (q === 1) return [2, "偏弱/看凑套", "单拿优先级偏低；若刚好能凑齐套装可摸一下或拿取。"];
+  if (q === 0) return [1, "谨慎/看整活", "Q0多为低收益或带副作用道具，拿前务必看清机制。"];
+  return [3, "看效果", ""];
+}
+
+function rowFrom(x, index) {
+  const kind = kindOf(x), id = x.id_number ?? "";
+  const uid = `${kind}:${id !== "" ? id : x.name + "_" + index}`;
+  const trans = cnEntry(kind, id, x.name);
+
+  let cur = CURATED[x.name];
+  if (x.name === "Cancer") {
+    cur = kind === "Trinket"
+      ? [5, "顶级饰品", "突破射速软上限（+2固定射速加成），全游戏超强饰品之一，见到必戴。", "饰品,破上限射速"]
+      : [4, "推荐", "获得3颗魂心，且本房间受伤后后续所有伤害减半（类似单房圣饼效果）。", "魂心,减伤"];
+  }
+
+  const gen = genericRec({kind, quality: x.quality});
+  const c = cur || gen;
+  const rawType = meta(x, "Type") || (kind === "Trinket" ? "Trinket" : kind === "Pill" ? "Pill" : "");
+  const rawPool = pools(x);
+  const sets = detectSets(x, kind, id);
+  const [visGroup, visDesc] = detectVisual(x, kind, id);
+  const setSearchTerms = sets.map(sid => `${SET_BY_ID[sid].name} ${SET_BY_ID[sid].en} ${sid}`).join(" ");
+
+  return {
+    uid, raw: x, name: x.name || "", nameZh: trans?.name || "", kind, id, quality: x.quality,
+    type: rawType, typeZh: cnType(rawType),
+    recharge: meta(x, "Recharge Time") || meta(x, "Recharge") || "",
+    pool: rawPool, poolZh: cnPoolText(rawPool), pickup: x.pickup || "",
+    effect: (x.description || []).join(" • "), effectZh: trans?.desc || "",
+    tags: (x.tags || []).join(" "), spritePath: cleanSpritePath(x),
+    rec: c[0], verdict: c[1], advice: c[2] || "", bd: cur?.[3] || "",
+    sets, setSearchTerms, visGroup, visDesc
+  };
+}
+
+function buildIndices() {
+  rowByUid.clear();
+  setItemsMap.clear();
+  for (const s of TRANSFORMATIONS) setItemsMap.set(s.id, []);
+  for (const r of rows) {
+    rowByUid.set(r.uid, r);
+    for (const sid of r.sets) {
+      if (setItemsMap.has(sid)) setItemsMap.get(sid).push(r);
+    }
+  }
+  for (const arr of setItemsMap.values()) {
+    arr.sort((a, b) => b.rec - a.rec || (b.quality ?? -1) - (a.quality ?? -1) || a.name.localeCompare(b.name));
+  }
+  updateTopRunBtn();
+}
+
+function isFav(r) { return favs.has(r.uid) || favs.has(r.name); }
+function toggleFav(uid) {
+  const r = rowByUid.get(uid); if (!r) return;
+  if (isFav(r)) { favs.delete(r.uid); favs.delete(r.name); }
+  else favs.add(r.uid);
+  lsSet("isaac_favs", JSON.stringify([...favs]));
+  if (mode === "fav") apply(); else render();
+}
+
+function setProgressCount(setId) {
+  const list = setItemsMap.get(setId) || [];
+  let n = 0;
+  for (const r of list) if (runPicked.has(r.uid)) n++;
+  return n;
+}
+
+function updateTopRunBtn() {
+  const btn = $("runResetTop");
+  const n = runPicked.size;
+  btn.hidden = n === 0;
+  btn.textContent = `重置本局 (${n})`;
+}
+
+function toggleRunPick(uid) {
+  if (runPicked.has(uid)) runPicked.delete(uid);
+  else runPicked.add(uid);
+  lsSet("isaac_run_picked", JSON.stringify([...runPicked]));
+  updateTopRunBtn();
+  renderSubPanel();
+  render();
+  const dlg = $("detail");
+  if ((dlg.open || dlg.hasAttribute("open")) && dlg.dataset.uid === uid) {
+    openDetail(uid, false);
+  }
+}
+
+$("runResetTop").onclick = () => {
+  runPicked.clear();
+  lsDel("isaac_run_picked");
+  updateTopRunBtn();
+  renderSubPanel();
+  render();
+};
+
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 3) return 99;
+  const dp = Array(b.length + 1).fill(0).map((_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0]; dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j];
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return dp[b.length];
+}
+
+function expandAlias(q) {
+  let raw = q.trim();
+  const n = norm(raw);
+  for (const [a, b] of Object.entries(ALIASES)) {
+    if (norm(a) === n) return b;
+  }
+  let expanded = raw;
+  for (const [a, b] of Object.entries(ALIASES)) {
+    if (a.length >= 2 && expanded.toLowerCase().includes(a.toLowerCase())) {
+      expanded = expanded.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), "ig"), b);
+    }
+  }
+  return expanded;
+}
+
+function searchScore(r, q, rawInput) {
+  if (!q) return 1;
+  const idMatch = String(rawInput || "").trim().match(/^#?(\d+)$/);
+  if (idMatch) {
+    if (String(r.id) === idMatch[1]) return r.kind === "Collectible" ? 1200 : 1100;
+  }
+  const nq = norm(q), nRaw = norm(rawInput), nn = norm(r.name), nzh = norm(r.nameZh);
+  if (SET_BY_ID[nq] && r.sets.includes(nq)) return 950;
+
+  if (nn === nq || (nzh && (nzh === nq || nzh === nRaw))) return 1000;
+  if (nn.startsWith(nq) || (nzh && (nzh.startsWith(nq) || (nRaw && nzh.startsWith(nRaw))))) return 860;
+  if (nn.includes(nq) || (nzh && (nzh.includes(nq) || (nRaw && nzh.includes(nRaw))))) return 720;
+
+  const nVis = norm(r.visDesc);
+  if (nVis && ((nq && nVis.includes(nq)) || (nRaw && nVis.includes(nRaw)))) return 790;
+
+  const blob = norm([r.name, r.nameZh, r.visDesc, r.setSearchTerms, r.pickup, r.effect, r.effectZh, r.pool, r.poolZh, r.type, r.typeZh, r.kind, r.tags, r.advice, r.bd].join(" "));
+  if (blob.includes(nq) || (nRaw && blob.includes(nRaw))) return 380;
+  const qt = (nRaw || nq).split(" ").filter(Boolean);
+  if (qt.length && qt.every(t => blob.includes(t))) return 330;
+  const qt2 = nq.split(" ").filter(Boolean);
+  if (qt2.length && qt2.every(t => blob.includes(t))) return 320;
+  if (nq.length >= 4 && lev(nn, nq) <= 2) return 500;
+  return 0;
+}
+
+function modeOk(r) {
+  if (mode === "all") return true;
+  if (mode === "sets") return activeSetId === "all" ? r.sets.length > 0 : r.sets.includes(activeSetId);
+  if (mode === "visual") return activeVisId === "all" ? !!r.visGroup : r.visGroup === activeVisId;
+  if (mode === "angel") return /Angel Room/i.test(r.pool);
+  if (mode === "devil") return /Devil/i.test(r.pool);
+  if (mode === "planet") return /Planetarium/i.test(r.pool);
+  if (mode === "secret") return /Secret Room/i.test(r.pool);
+  if (mode === "treasure") return /Item Room|Treasure Room/i.test(r.pool);
+  if (mode === "shop") return /\bShop\b/i.test(r.pool);
+  if (mode === "active") return /\bActive\b/i.test(r.type);
+  if (mode === "trinket") return r.kind === "Trinket";
+  if (mode === "card") return r.kind === "Card" || r.kind === "Rune/Card";
+  if (mode === "pill") return r.kind === "Pill";
+  if (mode === "q4") return r.quality === 4;
+  if (mode === "fav") return isFav(r);
+  return true;
+}
+
+const HOT = [
+  "Sacred Heart","C Section","Glitched Crown","Rock Bottom","Godhead","Brimstone","Mom's Knife",
+  "Tech X","Holy Mantle","Psy Fly","Revelation","R Key","Spindown Dice","The D6","Magic Mushroom",
+  "Polyphemus","The Wafer","Twisted Pair","Incubus","The Pact","Satanic Bible","Book of Revelations",
+  "Crown of Light","Sacred Orb","The Stairway","Uranus","Curved Horn","Brain Worm","Dice Shard"
+];
+
+function renderSubPanel() {
+  const panel = $("subPanel"), chipsBox = $("subChips"), banner = $("subBanner");
+  if (mode === "sets") {
+    panel.hidden = false;
+    chipsBox.innerHTML = [
+      `<button class="subChip ${activeSetId === "all" ? "on" : ""}" data-set="all">全部套装物品</button>`,
+      ...TRANSFORMATIONS.map(s => {
+        const cnt = setProgressCount(s.id);
+        const progHtml = cnt > 0 ? `<span class="prog ${cnt >= 3 ? "done" : ""}">${cnt >= 3 ? "✓" : cnt + "/3"}</span>` : "";
+        return `<button class="subChip ${activeSetId === s.id ? "on" : ""}" data-set="${s.id}">${s.icon} ${s.name}${progHtml}</button>`;
+      })
+    ].join("");
+    chipsBox.querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
+      activeSetId = b.dataset.set;
+      renderSubPanel();
+      apply();
+    });
+    if (activeSetId !== "all" && SET_BY_ID[activeSetId]) {
+      const s = SET_BY_ID[activeSetId];
+      const cnt = setProgressCount(s.id);
+      const totalItems = (setItemsMap.get(s.id) || []).length;
+      banner.hidden = false;
+      banner.innerHTML = `
+        <div class="bannerTitle">
+          <span>${s.icon} ${esc(s.name)} (${esc(s.en)}) · 共 ${totalItems} 件</span>
+          <span class="setProgBadge ${cnt >= 3 ? "done" : ""}">${cnt >= 3 ? "🎉 本局已成型 (" + cnt + "/3)" : "本局进度 " + cnt + "/3"}</span>
+        </div>
+        <div><strong style="color:var(--green)">3件效果：</strong>${esc(s.effect)}</div>
+        <div class="bannerRule">💡 ${esc(s.rule)}（点开任意物品可标记“本局已拿”）</div>`;
+    } else {
+      banner.hidden = false;
+      banner.innerHTML = `<div class="bannerRule">💡 选择上方具体套装可查看 <strong>3件套成型效果</strong>、<strong>凑套规则</strong> 及该套装完整物品清单。</div>`;
+    }
+  } else if (mode === "visual") {
+    panel.hidden = false;
+    chipsBox.innerHTML = VISUAL_GROUPS.map(g =>
+      `<button class="subChip ${activeVisId === g.id ? "on" : ""}" data-vis="${g.id}">${esc(g.label)}</button>`
+    ).join("");
+    chipsBox.querySelectorAll("[data-vis]").forEach(b => b.onclick = () => {
+      activeVisId = b.dataset.vis;
+      renderSubPanel();
+      apply();
+    });
+    banner.hidden = false;
+    banner.innerHTML = `<div class="bannerRule">👁️ 底座道具没捡起来看不到名字时，点选上方长相分类直接并排比对图标；也可在顶部搜索框直接搜「红针」「白三角」「哭脸石头」等外观词。</div>`;
+  } else {
+    panel.hidden = true;
+  }
+}
+
+function apply(pushRecent = false) {
+  if (!rows.length) return;
+  const raw = $("search").value.trim(), q = expandAlias(raw);
+  $("clear").classList.toggle("show", raw.length > 0);
+  if (pushRecent && raw) addRecent(raw);
+  renderSubPanel();
+
+  let arr = [];
+  if (!raw && mode === "all") {
+    const byName = new Map();
+    for (const r of rows) {
+      if (r.kind === "Collectible" || !byName.has(r.name)) byName.set(r.name, r);
+    }
+    arr = HOT.map(n => byName.get(n)).filter(Boolean);
+    $("listTitle").textContent = "常用 / 高价值核心道具";
+  } else {
+    arr = rows.map(r => ({r, score: searchScore(r, q, raw)}))
+      .filter(o => modeOk(o.r) && (!raw || o.score > 0))
+      .sort((a, b) => raw
+        ? b.score - a.score || b.r.rec - a.r.rec || (b.r.quality ?? -1) - (a.r.quality ?? -1) || a.r.name.localeCompare(b.r.name)
+        : b.r.rec - a.r.rec || (b.r.quality ?? -1) - (a.r.quality ?? -1) || a.r.name.localeCompare(b.r.name))
+      .map(o => o.r);
+
+    if (raw) $("listTitle").textContent = `“${raw}” 的结果`;
+    else if (mode === "sets") $("listTitle").textContent = activeSetId === "all" ? "全部套装关联物品" : `${SET_BY_ID[activeSetId]?.icon} ${SET_BY_ID[activeSetId]?.name} 关联物品`;
+    else if (mode === "visual") $("listTitle").textContent = VISUAL_GROUPS.find(g => g.id === activeVisId)?.label || "看图识物";
+    else if (mode === "fav") $("listTitle").textContent = "我的收藏";
+    else $("listTitle").textContent = "筛选结果";
+  }
+  filtered = arr; viewLimit = PAGE; render();
+}
+
+function recClass(n) { return n >= 5 ? "rec5" : n === 4 ? "rec4" : n === 3 ? "rec3" : "rec2"; }
+function qBadge(r) { return r.quality == null ? "" : `<span class="badge q${r.quality}">Q${r.quality}</span>`; }
+function poolBadges(pool, max = 2) {
+  if (!pool) return "";
+  return pool.split(/[,;/|]+/).map(s => s.trim()).filter(Boolean).slice(0, max).map(p => {
+    const cls = /Angel/i.test(p) ? "poolAngel" : /Devil/i.test(p) ? "poolDevil" : /Planetarium/i.test(p) ? "poolPlanet" : "";
+    return `<span class="badge ${cls}">${esc(POOL_ZH[p] || p)}</span>`;
+  }).join("");
+}
+function setBadges(sets) {
+  if (!sets || !sets.length) return "";
+  return sets.map(sid => {
+    const s = SET_BY_ID[sid];
+    return s ? `<span class="badge badgeSet">${s.icon} ${esc(s.name)}</span>` : "";
+  }).join("");
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));
+}
+
+function render() {
+  const show = filtered.slice(0, viewLimit);
+  const rawSearch = $("search").value.trim();
+  $("totalCount").textContent = filtered.length;
+  $("shownCount").textContent = show.length;
+  if (rows.length > 0) {
+    $("empty").hidden = filtered.length > 0;
+    if (!filtered.length) {
+      $("empty").innerHTML = "没找到对应条目。<br>不认识底座图标可点上方「👁️ 看图识物」，或搜「红针 / 蓝蘑菇 / 猫套 / 飞行」。";
+    }
+  }
+  $("loadMore").hidden = viewLimit >= filtered.length;
+  $("homeIntro").hidden = !!rawSearch || mode !== "all";
+
+  $("results").innerHTML = show.map(r => {
+    const picked = runPicked.has(r.uid);
+    const faved = isFav(r);
+    const showVis = r.visDesc && (mode === "visual" || (rawSearch && norm(r.visDesc).includes(norm(rawSearch))));
+    return `
+    <article class="card ${picked ? "pickedCard" : ""}" data-open="${esc(r.uid)}">
+      <div class="cardTop">
+        <div class="spriteBox">
+          ${renderSpriteHtml(r.spritePath)}
+          ${picked ? `<span class="pickedDot">✓</span>` : ""}
+        </div>
+        <div class="mainInfo">
+          <div class="nameLine">
+            <div style="min-width:0;flex:1">
+              <div class="itemName">${esc(r.nameZh || r.name)}</div>
+              <div class="id">${r.nameZh ? esc(r.name) + " · " : ""}${r.kind}${r.id !== "" ? " · #" + esc(r.id) : ""}</div>
+            </div>
+            <button class="fav ${faved ? "on" : ""}" data-fav="${esc(r.uid)}" aria-label="收藏">${faved ? "★" : "☆"}</button>
+          </div>
+          ${r.pickup ? `<div class="pickup">“${esc(r.pickup)}”</div>` : ""}
+          <div class="badges">
+            <span class="badge ${recClass(r.rec)}">★${r.rec} · ${esc(r.verdict)}</span>
+            ${qBadge(r)}
+            ${setBadges(r.sets)}
+            ${r.type ? `<span class="badge">${esc(r.typeZh || r.type)}</span>` : ""}
+            ${poolBadges(r.pool, r.sets.length ? 1 : 2)}
+          </div>
+        </div>
+      </div>
+      ${showVis ? `<div class="visHint">👁️ 外观：${esc(r.visDesc)}</div>` : ""}
+      <div class="oneLine">${esc(r.effectZh || r.effect || "暂无效果描述")}</div>
+      ${r.advice ? `<div class="advice ${r.rec <= 1 ? "warn" : ""}"><strong>${r.rec <= 1 ? "⚠️ 排雷：" : "💡 实战："}</strong>${esc(r.advice)}</div>` : ""}
+    </article>`;
+  }).join("");
+}
+
+$("results").addEventListener("click", e => {
+  const favBtn = e.target.closest("[data-fav]");
+  if (favBtn) {
+    e.stopPropagation();
+    toggleFav(favBtn.dataset.fav);
+    return;
+  }
+  const card = e.target.closest("[data-open]");
+  if (card) openDetail(card.dataset.open, true);
+});
+
+function renderDetailSetsHtml(r) {
+  if (!r.sets || !r.sets.length) return "";
+  const isPicked = runPicked.has(r.uid);
+  const cardsHtml = r.sets.map(sid => {
+    const s = SET_BY_ID[sid]; if (!s) return "";
+    const siblings = setItemsMap.get(sid) || [];
+    const cnt = setProgressCount(sid);
+    const sibHtml = siblings.map(item => {
+      const isCur = item.uid === r.uid;
+      const itemPicked = runPicked.has(item.uid);
+      const label = item.nameZh || item.name;
+      return `
+        <button type="button" class="sibItem ${isCur ? "current" : ""} ${itemPicked ? "picked" : ""}" data-sib-uid="${esc(item.uid)}">
+          <span class="sibIcon">${renderSpriteHtml(item.spritePath)}</span>
+          <span class="sibName">${itemPicked ? "✓ " : ""}${esc(label)}${isCur ? " (当前)" : ""}</span>
+        </button>`;
+    }).join("");
+
+    return `
+      <div class="setCard">
+        <div class="setCardHead">
+          <div class="setCardTitle">
+            <span>${s.icon} ${esc(s.name)} (${esc(s.en)})</span>
+            <span class="setProgBadge ${cnt >= 3 ? "done" : ""}">${cnt >= 3 ? "🎉 已成型 " + cnt + "/3" : "本局 " + cnt + "/3"}</span>
+          </div>
+          <button type="button" class="pickToggleBtn ${isPicked ? "on" : ""}" data-pick-uid="${esc(r.uid)}">
+            ${isPicked ? "✓ 本局已拿" : "+ 记入本局"}
+          </button>
+        </div>
+        <div class="setEffect"><strong style="color:var(--green)">3件成型：</strong>${esc(s.effect)}</div>
+        <div class="setRule">💡 ${esc(s.rule)}</div>
+        <div class="setSibLabel">
+          <span>同套装关联物品（共 ${siblings.length} 件，点选可直接跳转）</span>
+          <button type="button" class="jumpSetBtn" data-jump-set="${esc(sid)}">在列表中看全套 →</button>
+        </div>
+        <div class="sibGrid">${sibHtml}</div>
+      </div>`;
+  }).join("");
+
+  return `<h3>🧩 所属套装与关联物品</h3>${cardsHtml}`;
+}
+
+function showDlg(dlg) {
+  if (dlg.open || dlg.hasAttribute("open")) return;
+  if (typeof dlg.showModal === "function") {
+    try { dlg.showModal(); return; } catch (_) {}
+  }
+  dlg.setAttribute("open", "");
+}
+function closeDlg(dlg) {
+  if (typeof dlg.close === "function") {
+    try { dlg.close(); } catch (_) {}
+  }
+  dlg.removeAttribute("open");
+}
+
+function openDetail(uid, recordHistory = true) {
+  const r = rowByUid.get(uid); if (!r) return;
+  if (recordHistory) addRecent(r.nameZh || r.name);
+  const dlg = $("detail");
+  dlg.dataset.uid = r.uid;
+  $("sheetSprite").innerHTML = renderSpriteHtml(r.spritePath);
+  $("sheetTitle").textContent = r.nameZh || r.name;
+  $("sheetSub").textContent = `${r.nameZh ? r.name + " · " : ""}${r.kind}${r.id !== "" ? " #" + r.id : ""}`;
+  $("sheetBody").innerHTML = `
+    <div class="detailGrid">
+      <div class="detailCell"><label>实战拿取建议</label><b>★${r.rec} · ${esc(r.verdict)}</b></div>
+      <div class="detailCell"><label>官方品质 Quality</label><b>${r.quality == null ? "—" : "Q" + r.quality}</b></div>
+      <div class="detailCell"><label>类型 / 充能</label><b>${esc(r.typeZh || r.type || "—")}${r.recharge ? " · " + esc(r.recharge) : ""}</b></div>
+      <div class="detailCell"><label>拾取台词</label><b>${esc(r.pickup || "—")}</b></div>
+    </div>
+    ${r.visDesc ? `<h3>👁️ 底座外观特征</h3><p style="color:#8ad8c8">${esc(r.visDesc)}</p>` : ""}
+    ${r.advice ? `<h3>${r.rec <= 1 ? "⚠️ 排雷与注意事项" : "💡 实战怎么用"}</h3><p>${esc(r.advice)}</p>` : ""}
+    <h3>核心效果（中文）</h3><p>${esc(r.effectZh || r.effect || "—")}</p>
+    ${renderDetailSetsHtml(r)}
+    ${r.effectZh && r.effect ? `<h3>英文原版描述</h3><p style="color:#9ea8b7;font-size:12.5px">${esc(r.effect)}</p>` : ""}
+    ${r.bd ? `<h3>流派 / Build 标签</h3><div class="poolList">${r.bd.split(",").map(t => `<span class="badge">${esc(t)}</span>`).join("")}</div>` : ""}
+    <h3>所属道具池</h3><div class="poolList">${poolBadges(r.pool, 99) || "<span style='color:var(--muted);font-size:13px'>无特定道具池 / 剧情或固定掉落</span>"}</div>
+    <div class="sourceNote">数据基准：以撒的结合：忏悔（Repentance）｜底层图鉴：Isaac Codex & EID 简体中文包。主动道具摸过即永久计入套装进度；被动道具若被D4/献祭祭坛等移除则会扣除对应套装进度。</div>`;
+
+  showDlg(dlg);
+  if (recordHistory) $("sheetBody").scrollTop = 0;
+}
+
+$("sheetBody").addEventListener("click", e => {
+  const sibBtn = e.target.closest("[data-sib-uid]");
+  if (sibBtn) { openDetail(sibBtn.dataset.sibUid, true); return; }
+  const pickBtn = e.target.closest("[data-pick-uid]");
+  if (pickBtn) { toggleRunPick(pickBtn.dataset.pickUid); return; }
+  const jumpBtn = e.target.closest("[data-jump-set]");
+  if (jumpBtn) {
+    const sid = jumpBtn.dataset.jumpSet;
+    closeDlg($("detail"));
+    $("search").value = "";
+    mode = "sets"; activeSetId = sid;
+    setChip("sets"); setNav("sets");
+    apply();
+    window.scrollTo({top: 0, behavior: "smooth"});
+  }
+});
+
+$("heroQuickLook").addEventListener("click", e => {
+  const btn = e.target.closest("[data-qlook]");
+  if (!btn) return;
+  mode = "visual";
+  activeVisId = btn.dataset.qlook;
+  setChip("visual");
+  setNav("search");
+  apply();
+});
+
+function addRecent(q) {
+  recent = [q, ...recent.filter(x => x !== q)].slice(0, 10);
+  lsSet("isaac_recent", JSON.stringify(recent));
+  renderRecent();
+}
+function renderRecent() {
+  $("recentWrap").hidden = !recent.length;
+  $("recent").innerHTML = recent.map(x => `<button class="recentBtn">${esc(x)}</button>`).join("");
+  [...$("recent").children].forEach((b, i) => b.onclick = () => {
+    $("search").value = recent[i]; mode = "all"; setChip("all"); setNav("search"); apply();
+  });
+}
+function setChip(k) {
+  document.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b.dataset.filter === k));
+}
+function setNav(k) {
+  document.querySelectorAll(".navBtn").forEach(b => b.classList.toggle("on", b.dataset.nav === k));
+}
+
+// ==================== 核心网络引擎：同源优先 + 多镜像并发竞速 ====================
+async function fetchSingle(url, asJson, timeoutMs, extCtrl) {
+  const ctrl = extCtrl || new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {signal: ctrl.signal});
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = asJson ? await res.json() : await res.text();
+    if (!data) throw new Error("Empty");
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchSmart(sameOriginUrl, mirrorUrls, asJson = false) {
+  // 1. 先测同源仓库文件（若已同步则极快返回；若未同步 404 也会瞬间返回进入并发镜像竞速）
+  try {
+    const localData = await fetchSingle(sameOriginUrl, asJson, 3500);
+    return {data: localData, winnerIndex: -1};
+  } catch (_) {}
+
+  // 2. 多镜像并发竞速，首个成功后自动中止其余请求，节省手机流量
+  const ctrls = mirrorUrls.map(() => new AbortController());
+  return new Promise(resolve => {
+    let pending = mirrorUrls.length;
+    let settled = false;
+    if (!pending) return resolve(null);
+
+    mirrorUrls.forEach((url, idx) => {
+      fetchSingle(url, asJson, 7500, ctrls[idx]).then(data => {
+        if (settled) return;
+        settled = true;
+        ctrls.forEach((c, j) => { if (j !== idx) try { c.abort(); } catch (_) {} });
+        resolve({data, winnerIndex: idx});
+      }).catch(() => {
+        if (--pending === 0 && !settled) resolve(null);
+      });
+    });
+  });
+}
+
+async function loadData() {
+  $("dbstate").textContent = "加载数据库…";
+  let obj = lsJson("isaac_full_db", null);
+  let ab = lsGet("isaac_cn_ab") || "";
+  let rep = lsGet("isaac_cn_rep") || "";
+
+  const savedHost = lsGet("isaac_best_host");
+  if (savedHost && savedHost !== "./" && MIRROR_HOSTS.includes(savedHost)) {
+    activeImgHosts = [savedHost, "./", ...MIRROR_HOSTS.filter(h => h !== savedHost)];
+  }
+
+  const renderFromLoaded = (label) => {
+    if (!obj || !Array.isArray(obj.items)) return;
+    if (ab || rep) parseChinesePacks(ab, rep);
+    $("dbstate").textContent = label;
+    const expanded = expandPills(obj.items);
+    rows = expanded.map((x, idx) => rowFrom(x, idx)).filter(r => r.name);
+    buildIndices();
+    apply();
+    renderRecent();
+  };
+
+  if (obj) {
+    renderFromLoaded((ab && rep) ? "已就绪（本地缓存）" : "基础库已载入");
+  } else {
+    $("empty").hidden = false;
+    $("empty").innerHTML = "正在连接最快的数据节点，首次加载约需 1～3 秒…";
+  }
+
+  // 并发拉取主数据库与两份中文语言包
+  const [netMain, netAb, netRep] = await Promise.all([
+    fetchSmart("./assets/data/items.json", MIRROR_HOSTS.map(h => h + "assets/data/items.json"), true),
+    fetchSmart("./assets/data/zh_cn_ab.lua", CN_AB_MIRRORS, false),
+    fetchSmart("./assets/data/zh_cn_rep.lua", CN_REP_MIRRORS, false)
+  ]);
+
+  if (netMain && netMain.data) {
+    // 根据主库胜出节点动态优化图片加载顺序
+    if (netMain.winnerIndex === -1) {
+      activeImgHosts = ["./", ...MIRROR_HOSTS];
+      lsSet("isaac_best_host", "./");
+    } else {
+      const best = MIRROR_HOSTS[netMain.winnerIndex];
+      activeImgHosts = [best, ...MIRROR_HOSTS.filter(h => h !== best), "./"];
+      lsSet("isaac_best_host", best);
+    }
+
+    const hadCache = !!obj;
+    const hadFullCn = !!(ab && rep);
+    obj = netMain.data;
+    if (netAb && netAb.data) ab = netAb.data;
+    if (netRep && netRep.data) rep = netRep.data;
+
+    lsSet("isaac_full_db", JSON.stringify(obj));
+    if (ab) lsSet("isaac_cn_ab", ab);
+    if (rep) lsSet("isaac_cn_rep", rep);
+
+    const statusText = (ab && rep)
+      ? (netMain.winnerIndex === -1 ? "同源中文库已就绪" : "完整中文库已就绪")
+      : "主库已就绪（部分中文缺失）";
+
+    if (!hadCache || (!hadFullCn && (ab || rep))) {
+      renderFromLoaded(statusText);
+    } else {
+      $("dbstate").textContent = statusText;
+    }
+  } else if (!obj) {
+    $("dbstate").textContent = "连接超时";
+    $("empty").hidden = false;
+    $("empty").innerHTML = `
+      <div>未能连接到图鉴数据源，可能是当前移动网络拦截了外部节点。</div>
+      <div style="font-size:12px;margin-top:6px">建议切换 Wi-Fi / 流量重试，或在仓库运行一次 sync-assets 工作流将图鉴转为同源托管。</div>
+      <button type="button" class="retryBtn" id="retryLoadBtn">点击重新加载</button>`;
+    const btn = $("retryLoadBtn");
+    if (btn) btn.onclick = () => loadData();
+  }
+}
+
+let searchTimer = null;
+$("search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => apply(), 80);
+});
+$("search").addEventListener("keydown", e => {
+  if (e.key === "Enter") { clearTimeout(searchTimer); apply(true); $("search").blur(); }
+});
+$("clear").onclick = () => { $("search").value = ""; $("search").focus(); apply(); };
+
+document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+  mode = b.dataset.filter;
+  setChip(mode);
+  setNav(mode === "sets" ? "sets" : mode === "angel" ? "angel" : mode === "devil" ? "devil" : "search");
+  apply();
+});
+document.querySelectorAll(".navBtn").forEach(b => b.onclick = () => {
+  const n = b.dataset.nav; setNav(n);
+  if (n === "search") { mode = "all"; setChip("all"); window.scrollTo({top: 0, behavior: "smooth"}); }
+  if (n === "sets") { mode = "sets"; setChip("sets"); }
+  if (n === "angel") { mode = "angel"; setChip("angel"); }
+  if (n === "devil") { mode = "devil"; setChip("devil"); }
+  if (n === "fav") { mode = "fav"; document.querySelectorAll(".chip").forEach(x => x.classList.remove("on")); }
+  apply();
+});
+
+$("loadMore").onclick = () => { viewLimit += PAGE; render(); };
+$("sheetClose").onclick = () => closeDlg($("detail"));
+$("detail").addEventListener("click", e => {
+  if (e.target === $("detail")) closeDlg($("detail"));
+});
+$("recentClear").onclick = () => { recent = []; lsDel("isaac_recent"); renderRecent(); };
+
+loadData();
+</script>
+</body>
+</html>
