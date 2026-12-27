@@ -1,0 +1,34 @@
+name: Sync Isaac Data & Sprites
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current repo
+        uses: actions/checkout@v4
+
+      - name: Copy items.json and sprites from isaac-codex
+        run: |
+          git clone --depth 1 https://github.com/ceressa/isaac-codex.git /tmp/codex
+          mkdir -p assets
+          cp -r /tmp/codex/assets/* assets/
+
+      - name: Download EID Chinese Lua files
+        run: |
+          mkdir -p assets/data
+          curl -fsSL "https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/master/descriptions/ab%2B/zh_cn.lua" -o assets/data/zh_cn_ab.lua
+          curl -fsSL "https://raw.githubusercontent.com/wofsauge/External-Item-Descriptions/master/descriptions/rep/zh_cn.lua" -o assets/data/zh_cn_rep.lua
+
+      - name: Commit assets to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets/
+          git diff --staged --quiet || git commit -m "Sync Isaac data, sprites and CN packs"
+          git push
